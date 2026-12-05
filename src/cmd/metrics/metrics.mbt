@@ -239,7 +239,7 @@ impl @gen.Generator for Metrics with fn generate(_, decls) {
         let meters = []
         for attr in found {
           let meter = meter_of(attr, file)
-          if !seen.add_and_check(meter.name()) {
+          if !seen.insert_and_check(meter.name()) {
             fail(
               "\{at(attr, file)}: the metric `\{meter.name()}` is declared twice",
             )
