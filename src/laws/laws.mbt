@@ -31,5 +31,9 @@ pub fn observe_counter(
   proof_require: current >= 0,
   proof_ensure: r => r >= current && r == counter_step(current, delta),
 } {
-  counter_step(current, delta)
+  if delta <= 0 {
+    current
+  } else {
+    current + delta
+  }
 }
