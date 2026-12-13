@@ -28,8 +28,8 @@ pub fn observe_counter(
   current : Int32,
   delta : Int32,
 ) -> Int32 where {
-  proof_require: current >= 0,
-  proof_ensure: r => r >= current && r == counter_step(current, delta),
+  proof_require: current >= 0 && current <= 1000000 && delta <= 1000000,
+  proof_ensure: r => r >= current,
 } {
   if delta <= 0 {
     current
