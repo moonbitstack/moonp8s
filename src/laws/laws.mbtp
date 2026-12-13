@@ -1,0 +1,3 @@
+predicate valid_permille(q : Int) {
+  q >= 0 && q <= 10000
+}

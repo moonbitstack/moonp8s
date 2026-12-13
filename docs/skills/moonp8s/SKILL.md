@@ -179,3 +179,8 @@ and observes their duration; it takes the clock, so a test can drive time.
   prometheus_client refuses them: their resolution changes as they fill.
 - **Summary quantiles do not travel across processes**, and an info metric or a state
   set is process-local; `write` returns the names it left out instead of hiding them.
+
+
+## Formal invariants & testing
+
+`moonbitstack/moonp8s/laws` verifies permille quantile clamping (`clamp_permille`) and monotonic counter steps (`observe_counter`) with `moon prove src/laws`. Pair with `@moontest` for deterministic metric scrape assertions.
