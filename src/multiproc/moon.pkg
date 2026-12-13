@@ -8,4 +8,5 @@ import {
   "moonbitlang/core/string",
   "moonbitstack/moonjson",
   "moonbitstack/moonp8s/metric",
+  "moonbitstack/moonvar/fixed",
 }

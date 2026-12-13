@@ -1,6 +1,6 @@
 name = "moonbitstack/moonp8s"
 
-version = "0.2.2"
+version = "0.2.3"
 
 readme = "README.md"
 
@@ -41,10 +41,11 @@ import {
   "moonbitstack/moonasgi@0.11.4",
   "moonbitstack/moonast@0.3.3",
   "moonbitstack/moonproto@0.2.2",
+  "moonbitstack/moonvar@0.3.3",
   "moonbitlang/parser@0.4.9",
   "moonbitlang/async@0.22.11",
-  "moonbitstack/moonjson@0.5.2",
-  "moonbitstack/moonbase@0.5.2",
+  "moonbitstack/moonjson@0.5.3",
+  "moonbitstack/moonbase@0.5.3",
 }
 
 preferred_target = "native"

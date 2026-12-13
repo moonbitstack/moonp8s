@@ -164,17 +164,19 @@ fn entry_of_key(key : String) -> Entry raise @metric.Refused {
 
 ///|
 fn put_u32(out : Array[Byte], v : Int32) -> Unit {
-  out.push((v & 0xFF).to_byte())
-  out.push(((v >> 8) & 0xFF).to_byte())
-  out.push(((v >> 16) & 0xFF).to_byte())
-  out.push(((v >> 24) & 0xFF).to_byte())
+  let b = Buffer(capacity=4)
+  @fixed.write_u32(b, v.reinterpret_as_uint(), order=@fixed.Little)
+  for x in b.to_bytes() {
+    out.push(x)
+  }
 }
 
 ///|
 fn put_f64(out : Array[Byte], d : Double) -> Unit {
-  let bits = d.reinterpret_as_int64()
-  for i = 0; i < 8; i = i + 1 {
-    out.push(((bits >> (i * 8)) & 0xFFL).to_int().to_byte())
+  let b = Buffer(capacity=8)
+  @fixed.write_f64(b, d, order=@fixed.Little)
+  for x in b.to_bytes() {
+    out.push(x)
   }
 }
 
@@ -223,19 +225,16 @@ pub fn Part::encode(self : Part) -> Bytes {
 
 ///|
 fn read_u32(bytes : Array[Byte], at : Int32) -> Int32 {
-  bytes[at].to_int() |
-  (bytes[at + 1].to_int() << 8) |
-  (bytes[at + 2].to_int() << 16) |
-  (bytes[at + 3].to_int() << 24)
+  @fixed.read_u32(Bytes::from_array(bytes[:])[:], at~, order=@fixed.Little)
+  .unwrap_or(0U)
+  .reinterpret_as_int()
 }
 
 ///|
 fn read_f64(bytes : Array[Byte], at : Int32) -> Double {
-  let mut bits = 0L
-  for i = 0; i < 8; i = i + 1 {
-    bits = bits | (bytes[at + i].to_int().to_int64() << (i * 8))
-  }
-  bits.reinterpret_as_double()
+  @fixed.read_f64(Bytes::from_array(bytes[:])[:], at~, order=@fixed.Little).unwrap_or(
+    0.0,
+  )
 }
 
 ///|
