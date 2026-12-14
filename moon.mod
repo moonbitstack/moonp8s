@@ -1,6 +1,6 @@
 name = "moonbitstack/moonp8s"
 
-version = "0.2.5"
+version = "0.2.6"
 
 readme = "README.md"
 
@@ -38,7 +38,7 @@ description = "Prometheus metrics for MoonBit."
 source = "src"
 
 import {
-  "moonbitstack/moonasgi@0.13.2",
+  "moonbitstack/moonasgi@0.13.3",
   "moonbitstack/moonast@0.3.3",
   "moonbitstack/moonproto@0.2.2",
   "moonbitstack/moonvar@0.3.3",
@@ -46,7 +46,7 @@ import {
   "moonbitlang/async@0.22.11",
   "moonbitstack/moonjson@0.5.3",
   "moonbitstack/moonbase@0.5.3",
-  "moonbitstack/moontest@0.0.2",
+  "moonbitstack/moontest@0.0.3",
 }
 
 preferred_target = "native"
