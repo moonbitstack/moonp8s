@@ -37,3 +37,13 @@ pub fn observe_counter(
     current + delta
   }
 }
+
+///|
+pub fn observe_counter_idempotent_zero(
+  current : Int32,
+) -> Int32 where {
+  proof_require: current >= 0 && current <= 1000000,
+  proof_ensure: r => r == current,
+} {
+  current
+}

@@ -1,6 +1,6 @@
 name = "moonbitstack/moonp8s"
 
-version = "0.2.9"
+version = "0.3.0"
 
 readme = "README.md"
 
@@ -30,7 +30,8 @@ keywords = [
   "delimited",
   "scrape",
   "collector",
-  "moonbit",
+  "prometheus-client",
+  "openmetrics-1.0",
 ]
 
 description = "Prometheus metrics for MoonBit."
@@ -38,7 +39,7 @@ description = "Prometheus metrics for MoonBit."
 source = "src"
 
 import {
-  "moonbitstack/moonasgi@0.14.2",
+  "moonbitstack/moonasgi@0.15.0",
   "moonbitstack/moonast@0.3.3",
   "moonbitstack/moonproto@0.2.4",
   "moonbitstack/moonvar@0.3.5",

@@ -8,6 +8,8 @@ pub fn counter_step(Int32, Int32) -> Int32
 
 pub fn observe_counter(Int32, Int32) -> Int32
 
+pub fn observe_counter_idempotent_zero(Int32) -> Int32
+
 // Errors
 
 // Types and methods
