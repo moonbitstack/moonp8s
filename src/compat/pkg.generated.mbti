@@ -2,13 +2,25 @@
 package "moonbitstack/moonp8s/compat"
 
 import {
+  "moonbitlang/core/debug",
   "moonbitstack/moonp8s/metric",
 }
 
 // Values
+pub fn decode_write_request(BytesView) -> WriteRequest raise RemoteWriteError
+
 pub let default_latency_buckets : Array[Double]
 
+pub fn encode_write_request(WriteRequest) -> Bytes
+
+pub fn write_request_of_families(Array[@metric.MetricFamily], Int64) -> WriteRequest
+
+pub fn write_request_of_registry(@metric.Registry, Int64) -> WriteRequest
+
 // Errors
+pub suberror RemoteWriteError {
+  InvalidWire(String)
+}
 
 // Types and methods
 type CounterVec
@@ -22,6 +34,14 @@ pub fn CounterVec::total(Self) -> Int64
 pub fn CounterVec::value(Self, String) -> Int64
 pub impl @metric.Metric for CounterVec
 
+#derive(Eq, @debug.Debug)
+pub(all) struct RemoteProtoRequest {
+  http_method : String
+  url : String
+  headers : Array[(String, String)]
+  body : Bytes
+}
+
 pub(all) struct RemoteRequest {
   http_method : String
   url : String
@@ -31,7 +51,26 @@ pub(all) struct RemoteRequest {
 
 type RemoteWriter
 pub fn RemoteWriter::new(String) -> Self
+pub fn RemoteWriter::protobuf_request(Self, WriteRequest) -> RemoteProtoRequest
 pub fn RemoteWriter::request(Self, StatReport) -> RemoteRequest
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RwLabel {
+  name : String
+  value : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RwSample {
+  value : Double
+  timestamp_ms : Int64
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RwTimeSeries {
+  labels : Array[RwLabel]
+  samples : Array[RwSample]
+}
 
 type ServerMetrics
 pub fn ServerMetrics::latency(Self) -> @metric.Histogram
@@ -50,6 +89,11 @@ pub(all) struct StatReport {
   top90th : Double
   top99th : Double
   top99p9th : Double
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct WriteRequest {
+  timeseries : Array[RwTimeSeries]
 }
 
 // Type aliases
