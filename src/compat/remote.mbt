@@ -51,8 +51,8 @@ fn json_string(s : String) -> String {
 
 ///|
 /// A remote writer bound to one reporting endpoint.
-pub struct RemoteWriter {
-  priv endpoint : String
+struct RemoteWriter {
+  endpoint : String
 }
 
 ///|

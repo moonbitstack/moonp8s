@@ -5,10 +5,10 @@
 /// An instantaneous value that may go up or down. `set` takes the timestamp to
 /// record, because this library never reads a clock; pass `timestamp~` when the
 /// sample is worth dating.
-pub struct Gauge {
-  priv mut value : Double
-  priv mut timestamp : Double?
-  priv mut function : (() -> Double)?
+struct Gauge {
+  mut value : Double
+  mut timestamp : Double?
+  mut function : (() -> Double)?
 }
 
 ///|

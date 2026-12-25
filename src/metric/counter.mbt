@@ -13,10 +13,10 @@ pub(open) trait Metric {
 ///|
 /// A monotonically increasing count. `inc` refuses a negative step because a
 /// counter that goes down is a gauge.
-pub struct Counter {
-  priv mut value : Double
-  priv mut created : Double?
-  priv mut exemplar : Exemplar?
+struct Counter {
+  mut value : Double
+  mut created : Double?
+  mut exemplar : Exemplar?
 }
 
 ///|

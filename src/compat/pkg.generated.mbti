@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "moonbitstack/moonp8s/compat"
 
 import {
@@ -11,9 +11,7 @@ pub let default_latency_buckets : Array[Double]
 // Errors
 
 // Types and methods
-pub struct CounterVec {
-  // private fields
-}
+type CounterVec
 pub fn CounterVec::add(Self, String, Int64) -> Unit raise @metric.Refused
 pub fn CounterVec::inc(Self, String) -> Unit raise @metric.Refused
 pub fn CounterVec::kind(Self) -> @metric.Kind
@@ -31,15 +29,11 @@ pub(all) struct RemoteRequest {
   body : String
 }
 
-pub struct RemoteWriter {
-  // private fields
-}
+type RemoteWriter
 pub fn RemoteWriter::new(String) -> Self
 pub fn RemoteWriter::request(Self, StatReport) -> RemoteRequest
 
-pub struct ServerMetrics {
-  // private fields
-}
+type ServerMetrics
 pub fn ServerMetrics::latency(Self) -> @metric.Histogram
 pub fn ServerMetrics::new() -> Self raise @metric.Refused
 pub fn ServerMetrics::register(Self, @metric.Registry, prefix? : String) -> Unit raise @metric.Refused

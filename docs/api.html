@@ -230,7 +230,7 @@
   <h3 class="api-group-title">Types and methods</h3>
 <article class="api-entry" id="metric-Counter" data-name="Counter">
   <div class="api-line">
-    <span class="api-kind">struct</span>
+    <span class="api-kind">type</span>
     <span class="api-call"><code class="api-name">Counter</code></span>
     <span class="api-meta">Metric</span>
   </div>
@@ -305,9 +305,54 @@
 </article>
   </div>
 </article>
+<article class="api-entry" id="metric-Family" data-name="Family">
+  <div class="api-line">
+    <span class="api-kind">type</span>
+    <span class="api-call"><code class="api-name">Family</code></span>
+  </div>
+  <div class="api-doc"><p>A family of metrics sharing one name and one fixed list of label names. The label names are fixed at construction; <code>labels</code> gets or creates the child for one combination of values.</p></div>
+  <div class="api-methods">
+<article class="api-entry api-method" id="metric-Family-clear" data-name="Family::clear">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">Family::clear</code><code class="api-sig">(Self[M]) -&gt; Unit</code></span>
+  </div>
+  <div class="api-doc"><p>Drop every child.</p></div>
+</article>
+<article class="api-entry api-method" id="metric-Family-labels" data-name="Family::labels">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">Family::labels</code><code class="api-sig">(Self[M], Array[String]) -&gt; M raise Refused</code></span>
+  </div>
+  <div class="api-doc"><p>The child for <code>values</code>, created if this is the first time it is seen. A value count that does not match the family's label names is refused.</p></div>
+</article>
+<article class="api-entry api-method" id="metric-Family-new" data-name="Family::new">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">Family::new</code><code class="api-sig">(Array[String], () -&gt; M raise Refused) -&gt; Self[M] raise Refused</code></span>
+  </div>
+  <div class="api-doc"><p>A family over <code>names</code>, creating a child with <code>make</code> on first sight.</p></div>
+</article>
+<article class="api-entry api-method" id="metric-Family-remove" data-name="Family::remove">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">Family::remove</code><code class="api-sig">(Self[M], Array[String]) -&gt; Unit</code></span>
+  </div>
+  <div class="api-doc"><p>Drop the child for <code>values</code> if it exists.</p></div>
+</article>
+<article class="api-entry api-method" id="metric-Family-size" data-name="Family::size">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">Family::size</code><code class="api-sig">(Self[M]) -&gt; Int32</code></span>
+  </div>
+  <div class="api-doc"><p>The number of children seen so far.</p></div>
+</article>
+  </div>
+  <p class="api-derived">Also on the type: <code>kind</code> · <code>points</code> — derived, or required by an implementation above.</p>
+</article>
 <article class="api-entry" id="metric-Gauge" data-name="Gauge">
   <div class="api-line">
-    <span class="api-kind">struct</span>
+    <span class="api-kind">type</span>
     <span class="api-call"><code class="api-name">Gauge</code></span>
     <span class="api-meta">Metric</span>
   </div>
@@ -360,7 +405,7 @@
 </article>
 <article class="api-entry" id="metric-GaugeHistogram" data-name="GaugeHistogram">
   <div class="api-line">
-    <span class="api-kind">struct</span>
+    <span class="api-kind">type</span>
     <span class="api-call"><code class="api-name">GaugeHistogram</code></span>
     <span class="api-meta">Metric</span>
   </div>
@@ -392,7 +437,7 @@
 </article>
 <article class="api-entry" id="metric-Histogram" data-name="Histogram">
   <div class="api-line">
-    <span class="api-kind">struct</span>
+    <span class="api-kind">type</span>
     <span class="api-call"><code class="api-name">Histogram</code></span>
     <span class="api-meta">Metric</span>
   </div>
@@ -438,7 +483,7 @@
 </article>
 <article class="api-entry" id="metric-Info" data-name="Info">
   <div class="api-line">
-    <span class="api-kind">struct</span>
+    <span class="api-kind">type</span>
     <span class="api-call"><code class="api-name">Info</code></span>
     <span class="api-meta">Metric</span>
   </div>
@@ -520,7 +565,7 @@
 </article>
 <article class="api-entry" id="metric-LocalCounter" data-name="LocalCounter">
   <div class="api-line">
-    <span class="api-kind">struct</span>
+    <span class="api-kind">type</span>
     <span class="api-call"><code class="api-name">LocalCounter</code></span>
     <span class="api-meta">Metric</span>
   </div>
@@ -666,7 +711,7 @@
 </article>
 <article class="api-entry" id="metric-ProcessCollector" data-name="ProcessCollector">
   <div class="api-line">
-    <span class="api-kind">struct</span>
+    <span class="api-kind">type</span>
     <span class="api-call"><code class="api-name">ProcessCollector</code></span>
     <span class="api-meta">Collector</span>
   </div>
@@ -721,7 +766,7 @@
 </article>
 <article class="api-entry" id="metric-Registry" data-name="Registry">
   <div class="api-line">
-    <span class="api-kind">struct</span>
+    <span class="api-kind">type</span>
     <span class="api-call"><code class="api-name">Registry</code></span>
   </div>
   <div class="api-doc"><p>The set of metrics one exposition exposes, with an optional name prefix and optional constant labels applied to everything registered. A registry refuses a metric name that is not a valid OpenMetrics name, a label name that is not a valid label name, a unit that is not a valid unit, and a name registered twice.</p></div>
@@ -813,7 +858,7 @@
 </article>
 <article class="api-entry" id="metric-StateSet" data-name="StateSet">
   <div class="api-line">
-    <span class="api-kind">struct</span>
+    <span class="api-kind">type</span>
     <span class="api-call"><code class="api-name">StateSet</code></span>
     <span class="api-meta">Metric</span>
   </div>
@@ -866,7 +911,7 @@
 </article>
 <article class="api-entry" id="metric-Summary" data-name="Summary">
   <div class="api-line">
-    <span class="api-kind">struct</span>
+    <span class="api-kind">type</span>
     <span class="api-call"><code class="api-name">Summary</code></span>
     <span class="api-meta">Metric</span>
   </div>
@@ -899,6 +944,51 @@
     <span class="api-call"><code class="api-name">Summary::total</code><code class="api-sig">(Self) -&gt; Int64</code></span>
   </div>
   <div class="api-doc"><p>The number of observations.</p></div>
+</article>
+  </div>
+  <p class="api-derived">Also on the type: <code>kind</code> · <code>points</code> — derived, or required by an implementation above.</p>
+</article>
+<article class="api-entry" id="metric-TypedFamily" data-name="TypedFamily">
+  <div class="api-line">
+    <span class="api-kind">type</span>
+    <span class="api-call"><code class="api-name">TypedFamily</code></span>
+  </div>
+  <div class="api-doc"><p>A family keyed by a typed label set. Use this instead of <a href="#metric-Family"><code>Family</code></a> when the label combination is better expressed as a record than as an array of strings; the record must implement <a href="#metric-LabelSet"><code>LabelSet</code></a> and be hashable and comparable.</p></div>
+  <div class="api-methods">
+<article class="api-entry api-method" id="metric-TypedFamily-clear" data-name="TypedFamily::clear">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">TypedFamily::clear</code><code class="api-sig">(Self[L, M]) -&gt; Unit</code></span>
+  </div>
+  <div class="api-doc"><p>Drop every child.</p></div>
+</article>
+<article class="api-entry api-method" id="metric-TypedFamily-get" data-name="TypedFamily::get">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">TypedFamily::get</code><code class="api-sig">(Self[L, M], L) -&gt; M raise Refused</code></span>
+  </div>
+  <div class="api-doc"><p>The child for <code>labels</code>, created if this is the first time it is seen.</p></div>
+</article>
+<article class="api-entry api-method" id="metric-TypedFamily-new" data-name="TypedFamily::new">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">TypedFamily::new</code><code class="api-sig">(() -&gt; M raise Refused) -&gt; Self[L, M] raise Refused</code></span>
+  </div>
+  <div class="api-doc"><p>A typed family, creating a child with <code>make</code> on first sight.</p></div>
+</article>
+<article class="api-entry api-method" id="metric-TypedFamily-remove" data-name="TypedFamily::remove">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">TypedFamily::remove</code><code class="api-sig">(Self[L, M], L) -&gt; Unit</code></span>
+  </div>
+  <div class="api-doc"><p>Drop the child for <code>labels</code> if it exists.</p></div>
+</article>
+<article class="api-entry api-method" id="metric-TypedFamily-size" data-name="TypedFamily::size">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">TypedFamily::size</code><code class="api-sig">(Self[L, M]) -&gt; Int32</code></span>
+  </div>
+  <div class="api-doc"><p>The number of children seen so far.</p></div>
 </article>
   </div>
   <p class="api-derived">Also on the type: <code>kind</code> · <code>points</code> — derived, or required by an implementation above.</p>
@@ -956,7 +1046,7 @@ only native ones). Text formats carry the classic part; protobuf carries both.</
     <span class="api-kind">trait</span>
     <span class="api-call"><code class="api-name">LabelSet</code></span>
   </div>
-  <div class="api-doc"><p>A record that can name its own label pairs. Implementing this for a struct and using <code>TypedFamily</code> gives a family keyed by a typed label set instead of an array of strings.</p></div>
+  <div class="api-doc"><p>A record that can name its own label pairs. Implementing this for a struct and using <a href="#metric-TypedFamily"><code>TypedFamily</code></a> gives a family keyed by a typed label set instead of an array of strings.</p></div>
   <div class="api-methods">
 <article class="api-entry api-method" id="metric-LabelSet-pairs" data-name="LabelSet::pairs">
   <div class="api-line">
@@ -1237,7 +1327,7 @@ only native ones). Text formats carry the classic part; protobuf carries both.</
   <h3 class="api-group-title">Types and methods</h3>
 <article class="api-entry" id="compat-CounterVec" data-name="CounterVec">
   <div class="api-line">
-    <span class="api-kind">struct</span>
+    <span class="api-kind">type</span>
     <span class="api-call"><code class="api-name">CounterVec</code></span>
     <span class="api-meta">@metric.Metric</span>
   </div>
@@ -1326,7 +1416,7 @@ only native ones). Text formats carry the classic part; protobuf carries both.</
 </article>
 <article class="api-entry" id="compat-RemoteWriter" data-name="RemoteWriter">
   <div class="api-line">
-    <span class="api-kind">struct</span>
+    <span class="api-kind">type</span>
     <span class="api-call"><code class="api-name">RemoteWriter</code></span>
   </div>
   <div class="api-doc"><p>A remote writer bound to one reporting endpoint.</p></div>
@@ -1349,7 +1439,7 @@ only native ones). Text formats carry the classic part; protobuf carries both.</
 </article>
 <article class="api-entry" id="compat-ServerMetrics" data-name="ServerMetrics">
   <div class="api-line">
-    <span class="api-kind">struct</span>
+    <span class="api-kind">type</span>
     <span class="api-call"><code class="api-name">ServerMetrics</code></span>
   </div>
   <div class="api-doc"><p>The request counter and latency histogram the legacy server metric set exposed: request counts labelled by request signature, and a millisecond latency histogram.</p></div>

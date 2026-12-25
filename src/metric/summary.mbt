@@ -7,7 +7,7 @@
 /// logarithmic in the number of observations. The targeted-quantile (CKMS)
 /// family generalises this sketch; a single epsilon is what a summary's
 /// quantile-and-error pairs reduce to.
-struct Gk {
+priv struct Gk {
   epsilon : Double
   mut n : Int64
   buf : Array[(Double, Int64, Int64)]
@@ -79,12 +79,12 @@ fn Gk::query(self : Gk, q : Double) -> Double {
 /// A summary: the count and sum of the observations, plus approximate quantiles
 /// when the constructor is given target quantiles and their permitted rank
 /// error.
-pub struct Summary {
-  priv mut count : Int64
-  priv mut sum : Double
-  priv created : Double?
-  priv targets : Array[(Double, Double)]
-  priv sketch : Gk?
+struct Summary {
+  mut count : Int64
+  mut sum : Double
+  created : Double?
+  targets : Array[(Double, Double)]
+  sketch : Gk?
 }
 
 ///|

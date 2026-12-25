@@ -21,7 +21,7 @@ fn key_of(values : Array[String]) -> String {
 }
 
 ///|
-struct FamilyEntry[M] {
+priv struct FamilyEntry[M] {
   values : Array[String]
   metric : M
 }
@@ -30,11 +30,11 @@ struct FamilyEntry[M] {
 /// A family of metrics sharing one name and one fixed list of label names. The
 /// label names are fixed at construction; `labels` gets or creates the child for
 /// one combination of values.
-pub struct Family[M] {
-  priv names : Array[String]
-  priv make : () -> M raise Refused
-  priv mut children : Map[String, FamilyEntry[M]]
-  priv cached_kind : Kind?
+struct Family[M] {
+  names : Array[String]
+  make : () -> M raise Refused
+  mut children : Map[String, FamilyEntry[M]]
+  cached_kind : Kind?
 }
 
 ///|
@@ -141,7 +141,7 @@ pub impl[M : Metric] Metric for Family[M] with fn points(self) {
 pub extend Family with Metric::{kind, points}
 
 ///|
-struct TypedChild[M] {
+priv struct TypedChild[M] {
   pairs : Array[(String, String)]
   metric : M
 }
@@ -150,11 +150,11 @@ struct TypedChild[M] {
 /// A family keyed by a typed label set. Use this instead of `Family` when the
 /// label combination is better expressed as a record than as an array of
 /// strings; the record must implement `LabelSet` and be hashable and comparable.
-pub struct TypedFamily[L, M] {
-  priv make : () -> M raise Refused
-  priv mut children : Array[TypedChild[M]]
-  priv mut index : Map[L, Int32]
-  priv cached_kind : Kind?
+struct TypedFamily[L, M] {
+  make : () -> M raise Refused
+  mut children : Array[TypedChild[M]]
+  mut index : Map[L, Int32]
+  cached_kind : Kind?
 }
 
 ///|

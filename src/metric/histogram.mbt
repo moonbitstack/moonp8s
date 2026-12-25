@@ -149,15 +149,15 @@ pub fn exponential_range(
 /// cumulative on snapshot, which is what the wire format carries. With `native`
 /// it also keeps native buckets, or only those when no classic buckets were asked
 /// for.
-pub struct Histogram {
-  priv bounds : Array[Double]
-  priv counts : Array[Int64]
-  priv mut sum : Double
-  priv mut count : Int64
-  priv exemplars : Array[Exemplar?]
-  priv mut created : Double?
-  priv sparse : SparseState?
-  priv clock : () -> Double
+struct Histogram {
+  bounds : Array[Double]
+  counts : Array[Int64]
+  mut sum : Double
+  mut count : Int64
+  exemplars : Array[Exemplar?]
+  mut created : Double?
+  sparse : SparseState?
+  clock : () -> Double
 }
 
 ///|
@@ -381,8 +381,8 @@ pub extend Histogram with Metric::{kind, points}
 ///|
 /// A gauge histogram: the same buckets as a histogram, but the sum and count are
 /// a gauge's, and the wire format spells them `_gsum` and `_gcount`.
-pub struct GaugeHistogram {
-  priv inner : Histogram
+struct GaugeHistogram {
+  inner : Histogram
 }
 
 ///|

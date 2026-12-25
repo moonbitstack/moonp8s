@@ -10,7 +10,7 @@ pub(open) trait Collector {
 }
 
 ///|
-struct Entry {
+priv struct Entry {
   name : String
   help : String
   unit : String?
@@ -23,16 +23,16 @@ struct Entry {
 /// a metric name that is not a valid OpenMetrics name, a label name that is not
 /// a valid label name, a unit that is not a valid unit, and a name registered
 /// twice.
-pub struct Registry {
-  priv prefix : String
-  priv labels : Array[(String, String)]
-  priv entries : Array[Entry]
-  priv seen : Map[String, Unit]
+struct Registry {
+  prefix : String
+  labels : Array[(String, String)]
+  entries : Array[Entry]
+  seen : Map[String, Unit]
   /// Every sample name already spent, mapped to the family that spends it. A
   /// gauge called `orders_total` next to a counter called `orders` would write
   /// two different series under one name, so the second registration is refused.
-  priv taken : Map[String, String]
-  priv collectors : Array[&Collector]
+  taken : Map[String, String]
+  collectors : Array[&Collector]
 }
 
 ///|

@@ -19,9 +19,9 @@ pub(all) struct ProcessStats {
 /// The seven `process_*` series the Rust client's process collector exposes:
 /// CPU time, open and maximum file descriptors, virtual and resident memory,
 /// start time, and thread count.
-pub struct ProcessCollector {
-  priv prefix : String
-  priv stats : ProcessStats
+struct ProcessCollector {
+  prefix : String
+  stats : ProcessStats
 }
 
 ///|

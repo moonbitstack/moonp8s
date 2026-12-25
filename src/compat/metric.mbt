@@ -11,9 +11,9 @@ pub let default_latency_buckets : Array[Double] = [
 /// A counter partitioned by one label string, the shape the legacy metric
 /// package exposed. New code should use `Family[@metric.Counter]`; this exists so an
 /// existing call site can move over without being rewritten.
-pub struct CounterVec {
-  priv label : String
-  priv counts : Map[String, @metric.Counter]
+struct CounterVec {
+  label : String
+  counts : Map[String, @metric.Counter]
 }
 
 ///|
@@ -108,9 +108,9 @@ pub extend CounterVec with @metric.Metric::{kind, points}
 /// The request counter and latency histogram the legacy server metric set
 /// exposed: request counts labelled by request signature, and a millisecond
 /// latency histogram.
-pub struct ServerMetrics {
-  priv requests : CounterVec
-  priv latency : @metric.Histogram
+struct ServerMetrics {
+  requests : CounterVec
+  latency : @metric.Histogram
 }
 
 ///|

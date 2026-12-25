@@ -248,6 +248,38 @@ def parse_mbti(path: pathlib.Path, docs: dict[str, str]) -> dict[str, list[Entry
                 continue
 
         if section in ("errors", "types"):
+            bare = re.match(r"^type\s+([A-Za-z0-9_]+)(?:\[[^\]]*\])?\s*$", line.strip())
+            if bare and section == "types":
+                name = bare.group(1)
+                entry = Entry(
+                    kind="type",
+                    name=name,
+                    doc=docs.get(f"struct {name}", docs.get(f"type {name}", "")),
+                )
+                index += 1
+                while index < len(lines) and lines[index].strip() and not lines[index].startswith("//"):
+                    text = lines[index].strip()
+                    method = METHOD.match(text)
+                    if method:
+                        owner, short, signature = (
+                            method.group(1),
+                            method.group(2),
+                            method.group(3),
+                        )
+                        entry.methods.append(
+                            Method(
+                                name=f"{owner}::{short}",
+                                short=short,
+                                signature=signature,
+                                doc=docs.get(f"fn {owner}::{short}", ""),
+                            )
+                        )
+                    implementation = re.match(r"^pub impl (.+)$", text)
+                    if implementation:
+                        entry.impls.append(implementation.group(1).strip())
+                    index += 1
+                out["types"].append(entry)
+                continue
             declaration = TYPE_DECL.match(line.strip())
             if not declaration:
                 index += 1

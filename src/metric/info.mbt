@@ -4,8 +4,8 @@
 ///|
 /// An info metric: a fixed set of labels whose value is always 1. It carries
 /// build and version metadata, which is why it never changes after creation.
-pub struct Info {
-  priv labels : Array[(String, String)]
+struct Info {
+  labels : Array[(String, String)]
 }
 
 ///|
@@ -47,10 +47,10 @@ pub extend Info with Metric::{kind, points}
 ///|
 /// A set of named states, each true or false. A state set with exactly one true
 /// state is the `Enum` of the Python client.
-pub struct StateSet {
-  priv states : Array[String]
-  priv values : Map[String, Bool]
-  priv mut exclusive : Bool
+struct StateSet {
+  states : Array[String]
+  values : Map[String, Bool]
+  mut exclusive : Bool
 }
 
 ///|

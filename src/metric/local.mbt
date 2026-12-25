@@ -6,9 +6,9 @@
 /// to the shared counter on `flush`, which is the local accumulation the Rust
 /// client offers; it keeps a hot path off the shared value without requiring
 /// thread-local storage.
-pub struct LocalCounter {
-  priv counter : Counter
-  priv mut value : Double
+struct LocalCounter {
+  counter : Counter
+  mut value : Double
 }
 
 ///|
