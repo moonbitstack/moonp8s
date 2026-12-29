@@ -9,9 +9,19 @@ import {
 // Values
 pub fn decode_write_request(BytesView) -> WriteRequest raise RemoteWriteError
 
+pub fn decode_write_request2(BytesView) -> WriteRequest2 raise RemoteWriteError
+
+pub fn decode_write_request_snappy(BytesView, limit? : Int32) -> WriteRequest raise RemoteWriteError
+
 pub let default_latency_buckets : Array[Double]
 
 pub fn encode_write_request(WriteRequest) -> Bytes
+
+pub fn encode_write_request2(WriteRequest2) -> Bytes
+
+pub fn encode_write_request_snappy(WriteRequest) -> Bytes
+
+pub fn write_request2_of_families(Array[@metric.MetricFamily], Int64) -> WriteRequest2
 
 pub fn write_request_of_families(Array[@metric.MetricFamily], Int64) -> WriteRequest
 
@@ -51,8 +61,58 @@ pub(all) struct RemoteRequest {
 
 type RemoteWriter
 pub fn RemoteWriter::new(String) -> Self
-pub fn RemoteWriter::protobuf_request(Self, WriteRequest) -> RemoteProtoRequest
+pub fn RemoteWriter::protobuf2_request(Self, WriteRequest2, compression? : Rw2Compression) -> RemoteProtoRequest
+pub fn RemoteWriter::protobuf_request(Self, WriteRequest, snappy? : Bool) -> RemoteProtoRequest
 pub fn RemoteWriter::request(Self, StatReport) -> RemoteRequest
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Rw2Compression {
+  None
+  Snappy
+  Zstd
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Rw2Exemplar {
+  labels_refs : Array[Int32]
+  value : Double
+  timestamp_ms : Int64
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Rw2Metadata {
+  metric_type : Int32
+  help_ref : Int32
+  unit_ref : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Rw2NativeHist {
+  count : Int64
+  sum : Double
+  schema : Int32
+  zero_threshold : Double
+  zero_count : Int64
+  positive : Array[(Int32, Int64)]
+  negative : Array[(Int32, Int64)]
+  timestamp_ms : Int64
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Rw2Sample {
+  value : Double
+  timestamp_ms : Int64
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Rw2TimeSeries {
+  labels_refs : Array[Int32]
+  samples : Array[Rw2Sample]
+  exemplars : Array[Rw2Exemplar]
+  histograms : Array[Rw2NativeHist]
+  metadata : Rw2Metadata?
+  created_timestamp_ms : Int64
+}
 
 #derive(Eq, @debug.Debug)
 pub(all) struct RwLabel {
@@ -94,6 +154,12 @@ pub(all) struct StatReport {
 #derive(Eq, @debug.Debug)
 pub(all) struct WriteRequest {
   timeseries : Array[RwTimeSeries]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct WriteRequest2 {
+  symbols : Array[String]
+  timeseries : Array[Rw2TimeSeries]
 }
 
 // Type aliases

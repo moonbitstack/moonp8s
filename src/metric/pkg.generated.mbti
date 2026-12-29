@@ -3,10 +3,16 @@ package "moonbitstack/moonp8s/metric"
 
 import {
   "moonbitlang/core/debug",
+  "moonbitstack/moonknob",
+  "moonbitstack/moonward",
 }
 
 // Values
 pub let buckets : Array[Double]
+
+pub let default_cardinality : CardinalityPolicy
+
+pub let default_config : P8sConfig
 
 pub let exemplar_label_limit : Int32
 
@@ -24,15 +30,40 @@ pub fn linear(Double, Double, Int32) -> Array[Double] raise Refused
 
 pub let native : Native
 
+pub fn parse_traceparent(String) -> (String, String)?
+
 pub fn point_of(Value) -> Point
+
+pub fn replace_exemplar(Exemplar?, Exemplar, Double, ttl? : Double) -> Exemplar
 
 // Errors
 pub(all) suberror Refused {
   Refused(String)
 }
+pub fn Refused::error_class(Self) -> @moonward.ErrorClass
 pub fn Refused::message(Self) -> String
+pub impl @moonward.ErrorClassified for Refused
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum CardinalityAction {
+  Overflow
+  Refuse
+  Evict
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct CardinalityPolicy {
+  max_series : Int32
+  action : CardinalityAction
+  overflow_label : String
+  idle_ttl : Double
+}
+pub fn CardinalityPolicy::new(max_series? : Int32, action? : CardinalityAction, overflow_label? : String, idle_ttl? : Double) -> Self
+#callsite(autofill(loc))
+pub fn CardinalityPolicy::resolve(base? : Self, max_series? : Int32, action? : CardinalityAction, overflow_label? : String, idle_ttl? : Double, wins? : @moonknob.Wins, clash? : @moonknob.OnClash[Self], loc~ : SourceLoc) -> Self
+pub impl @moonknob.Mergeable for CardinalityPolicy
+
 type Counter
 pub fn Counter::get(Self) -> Double
 pub fn Counter::inc(Self, by? : Double, exemplar? : Exemplar) -> Unit raise Refused
@@ -53,8 +84,9 @@ pub fn Exemplar::new(Array[(String, String)], Double, timestamp? : Double) -> Se
 type Family[M]
 pub fn[M] Family::clear(Self[M]) -> Unit
 pub fn[M : Metric] Family::kind(Self[M]) -> Kind
+#alias("_[_]")
 pub fn[M] Family::labels(Self[M], Array[String]) -> M raise Refused
-pub fn[M : Metric] Family::new(Array[String], () -> M raise Refused) -> Self[M] raise Refused
+pub fn[M : Metric] Family::new(Array[String], () -> M raise Refused, policy? : CardinalityPolicy, clock? : () -> Double) -> Self[M] raise Refused
 pub fn[M : Metric] Family::points(Self[M]) -> Array[Point]
 pub fn[M] Family::remove(Self[M], Array[String]) -> Unit
 pub fn[M] Family::size(Self[M]) -> Int32
@@ -81,7 +113,7 @@ pub impl Metric for GaugeHistogram
 
 type Histogram
 pub fn Histogram::kind(Self) -> Kind
-pub fn Histogram::new(buckets? : Array[Double], created? : Double, native? : Native, clock? : () -> Double) -> Self raise Refused
+pub fn Histogram::new(buckets? : Array[Double], created? : Double, native? : Native, clock? : () -> Double, trace_hook? : TraceHook) -> Self raise Refused
 pub fn Histogram::observe(Self, Double, exemplar? : Exemplar) -> Unit
 pub fn Histogram::points(Self) -> Array[Point]
 pub fn Histogram::snapshot(Self) -> Point
@@ -139,7 +171,24 @@ pub(all) struct Native {
 pub fn Native::equal(Self, Self) -> Bool
 pub fn Native::new(factor? : Double, zero_threshold? : Double, max_buckets? : Int32, min_reset? : Double, max_zero_threshold? : Double, max_exemplars? : Int32, exemplar_ttl? : Double) -> Self
 pub fn Native::not_equal(Self, Self) -> Bool
+#callsite(autofill(loc))
+pub fn Native::resolve(base? : Self, factor? : Double, zero_threshold? : Double, max_buckets? : Int32, min_reset? : Double, max_zero_threshold? : Double, max_exemplars? : Int32, exemplar_ttl? : Double, wins? : @moonknob.Wins, clash? : @moonknob.OnClash[Self], loc~ : SourceLoc) -> Self
 pub fn Native::to_repr(Self) -> @debug.Repr
+pub impl @moonknob.Mergeable for Native
+
+#derive(Eq, @debug.Debug)
+pub(all) struct P8sConfig {
+  default_buckets : Array[Double]
+  native_config : Native?
+  cardinality : CardinalityPolicy
+  max_expose_bytes : Int32
+  summary_max_age : Double
+  summary_age_buckets : Int32
+}
+pub fn P8sConfig::new(default_buckets? : Array[Double], native_config? : Native, cardinality? : CardinalityPolicy, max_expose_bytes? : Int32, summary_max_age? : Double, summary_age_buckets? : Int32) -> Self
+#callsite(autofill(loc))
+pub fn P8sConfig::resolve(base? : Self, default_buckets? : Array[Double], native_config? : Native?, cardinality? : CardinalityPolicy, max_expose_bytes? : Int32, summary_max_age? : Double, summary_age_buckets? : Int32, wins? : @moonknob.Wins, clash? : @moonknob.OnClash[Self], loc~ : SourceLoc) -> Self
+pub impl @moonknob.Mergeable for P8sConfig
 
 pub(all) struct Point {
   labels : Array[(String, String)]
@@ -167,10 +216,11 @@ pub(all) struct ProcessStats {
 type Registry
 pub fn Registry::add(Self, &Collector) -> Unit
 pub fn Registry::collect(Self, at? : Double) -> Array[MetricFamily]
+pub fn Registry::config(Self) -> P8sConfig
 pub fn Registry::counter(Self, String, String, unit? : String) -> Counter raise Refused
 pub fn Registry::gauge(Self, String, String, unit? : String) -> Gauge raise Refused
-pub fn Registry::histogram(Self, String, String, buckets? : Array[Double], unit? : String, native? : Native) -> Histogram raise Refused
-pub fn Registry::new(prefix? : String, labels? : Array[(String, String)]) -> Self raise Refused
+pub fn Registry::histogram(Self, String, String, buckets? : Array[Double], unit? : String, native? : Native, trace_hook? : TraceHook) -> Histogram raise Refused
+pub fn Registry::new(prefix? : String, labels? : Array[(String, String)], config? : P8sConfig, trace_hook? : TraceHook) -> Self raise Refused
 pub fn Registry::register(Self, String, String, &Metric, unit? : String) -> Unit raise Refused
 pub fn Registry::sub(Self, prefix~ : String, labels? : Array[(String, String)]) -> Self raise Refused
 
@@ -196,18 +246,36 @@ pub impl Metric for StateSet
 
 type Summary
 pub fn Summary::kind(Self) -> Kind
-pub fn Summary::new(quantiles? : Array[(Double, Double)], created? : Double) -> Self raise Refused
+pub fn Summary::new(quantiles? : Array[(Double, Double)], created? : Double, max_age? : Double, age_buckets? : Int32, clock? : () -> Double) -> Self raise Refused
 pub fn Summary::observe(Self, Double) -> Unit
 pub fn Summary::points(Self) -> Array[Point]
 pub fn Summary::snapshot(Self) -> Point
 pub fn Summary::total(Self) -> Int64
 pub impl Metric for Summary
 
+pub struct TDigest {
+  compression : Double
+  centroids : Array[(Double, Double)]
+  mut total : Double
+}
+pub fn TDigest::count(Self) -> Double
+pub fn TDigest::insert(Self, Double, weight? : Double) -> Unit
+pub fn TDigest::merge(Self, Self) -> Unit
+pub fn TDigest::new(compression? : Double) -> Self
+pub fn TDigest::query(Self, Double) -> Double
+
+pub(all) struct TraceHook {
+  extract : () -> (String, String)?
+}
+pub fn TraceHook::new(() -> (String, String)?) -> Self
+pub fn TraceHook::sample(Self, Double, timestamp? : Double) -> Exemplar?
+
 type TypedFamily[L, M]
 pub fn[L : Hash + Eq, M] TypedFamily::clear(Self[L, M]) -> Unit
+#alias("_[_]")
 pub fn[L : Hash + Eq + LabelSet, M] TypedFamily::get(Self[L, M], L) -> M raise Refused
 pub fn[L, M : Metric] TypedFamily::kind(Self[L, M]) -> Kind
-pub fn[L : Hash + Eq, M : Metric] TypedFamily::new(() -> M raise Refused) -> Self[L, M] raise Refused
+pub fn[L : Hash + Eq, M : Metric] TypedFamily::new(() -> M raise Refused, policy? : CardinalityPolicy, clock? : () -> Double) -> Self[L, M] raise Refused
 pub fn[L, M : Metric] TypedFamily::points(Self[L, M]) -> Array[Point]
 pub fn[L : Hash + Eq, M] TypedFamily::remove(Self[L, M], L) -> Unit
 pub fn[L, M] TypedFamily::size(Self[L, M]) -> Int32

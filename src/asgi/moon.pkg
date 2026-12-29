@@ -6,4 +6,6 @@ import {
   "moonbitstack/moonasgi",
   "moonbitstack/moonp8s/metric",
   "moonbitstack/moonp8s/expo",
+  "moonbitstack/moonzip/gzip",
+  "moonbitstack/moonzip/zstd",
 }

@@ -4,4 +4,6 @@ import {
   "moonbitstack/moonp8s/metric",
   "moonbitstack/moonp8s/expo",
   "moonbitstack/moonproto/wire",
+  "moonbitstack/moonzip/snappy",
+  "moonbitstack/moonzip/zstd",
 }

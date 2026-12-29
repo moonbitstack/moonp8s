@@ -124,7 +124,7 @@ fn key_of(entry : Entry) -> String {
 
 ///|
 fn entry_of_key(key : String) -> Entry raise @metric.Refused {
-  let parsed = @moonjson.loads(key, @moonjson.strict) catch {
+  let parsed = @moonjson.loads(key, flavor=@moonjson.strict) catch {
     _ => raise @metric.Refused("a key in the file is not JSON: " + key)
   }
   let fields = match parsed {

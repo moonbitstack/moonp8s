@@ -4,4 +4,6 @@
 import {
   "moonbitlang/core/env",
   "moonbitlang/core/math",
+  "moonbitstack/moonknob",
+  "moonbitstack/moonward",
 }

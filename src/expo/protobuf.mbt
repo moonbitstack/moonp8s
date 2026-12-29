@@ -2,26 +2,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
 ///|
-// The io.prometheus.client schema as Prometheus scrapes it, built on moonproto's
-// wire primitives. Each sub-message is a tag then a length, in that order, the
-// order the reference clients write and the one a real scraper re-derives. The
-// field numbers are the ones in metrics.proto; a single wrong one corrupts a
-// whole field.
-//
-// A sub-message is encoded into a side buffer and spliced in as one
-// length-delimited field. The top level is a stream of such messages, each
-// preceded by its length, the `encoding=delimited` framing of the content type.
-
-///|
-/// The `Content-Type` an HTTP response should carry for the protobuf format:
-/// the metric family the stream holds and the framing of the messages.
+/// The `Content-Type` an HTTP response should carry for the delimited
+/// `io.prometheus.client.MetricFamily` protobuf stream.
 pub let protobuf_content_type : String = "application/vnd.google.protobuf; proto=io.prometheus.client.MetricFamily; encoding=delimited"
 
 ///|
-// The numeric value the wire enum MetricType takes. The order differs from the
-// kinds' declaration: histogram and gauge histogram follow untyped, and info and
-// state sets have no type of their own, so the reference clients expose them as
-// gauges.
 fn proto_type(kind : @metric.Kind) -> Int32 {
   match kind {
     @metric.Kind::Counter => 0
@@ -42,22 +27,18 @@ fn append_double(buf : Buffer, number : Int32, value : Double) -> Unit {
 }
 
 ///|
-// A varint field. Counts are non-negative, so the two's-complement form is the
-// plain value.
 fn append_uint(buf : Buffer, number : Int32, value : Int64) -> Unit {
   @wire.append_tag(buf, number, @wire.WireType::Varint)
   @wire.append_varint(buf, value.reinterpret_as_uint64())
 }
 
 ///|
-// A signed varint field in the zigzag form `sint32` and `sint64` use.
 fn append_sint(buf : Buffer, number : Int32, value : Int64) -> Unit {
   @wire.append_tag(buf, number, @wire.WireType::Varint)
   @wire.append_varint(buf, @wire.encode_zigzag(value))
 }
 
 ///|
-// A google.protobuf.Timestamp from Unix seconds: whole seconds, then the nanoseconds left.
 fn timestamp_proto(seconds : Double) -> Bytes {
   let whole = seconds.floor()
   let nanos = ((seconds - whole) * 1.0e9).round().to_int()
@@ -84,7 +65,6 @@ fn append_string(buf : Buffer, number : Int32, value : String) -> Unit {
 }
 
 ///|
-// A length-delimited sub-message: its tag, its length, and its bytes.
 fn append_message(buf : Buffer, number : Int32, body : Bytes) -> Unit {
   @wire.append_tag(buf, number, @wire.WireType::LengthDelimited)
   @wire.append_bytes(buf, body)
@@ -99,9 +79,9 @@ fn label_pair(name : String, value : String) -> Bytes {
 }
 
 ///|
-fn quantile(quantile : Double, value : Double) -> Bytes {
+fn quantile(q : Double, value : Double) -> Bytes {
   let body = Buffer()
-  append_double(body, 1, quantile)
+  append_double(body, 1, q)
   append_double(body, 2, value)
   body.to_bytes()
 }
@@ -135,10 +115,8 @@ fn exemplar_proto(ex : @metric.Exemplar) -> Bytes {
     append_message(body, 1, label_pair(pair.0, pair.1))
   }
   append_double(body, 2, ex.value)
-  // The schema's timestamp is a google.protobuf.Timestamp message, not a number.
-  match ex.timestamp {
-    Some(t) => append_message(body, 3, timestamp_proto(t))
-    None => ()
+  if ex.timestamp is Some(t) {
+    append_message(body, 3, timestamp_proto(t))
   }
   body.to_bytes()
 }
@@ -147,9 +125,8 @@ fn exemplar_proto(ex : @metric.Exemplar) -> Bytes {
 fn counter(value : Double, exemplar : @metric.Exemplar?) -> Bytes {
   let body = Buffer()
   append_double(body, 1, value)
-  match exemplar {
-    Some(ex) => append_message(body, 2, exemplar_proto(ex))
-    None => ()
+  if exemplar is Some(ex) {
+    append_message(body, 2, exemplar_proto(ex))
   }
   body.to_bytes()
 }
@@ -170,8 +147,6 @@ fn summary(
 }
 
 ///|
-// The exemplar a classic bucket carries: the one whose value falls in it. `bounds.length()`
-// stands for the `+Inf` bucket.
 fn exemplar_in(
   exemplars : Array[@metric.Exemplar],
   bounds : Array[(Double, Int64)],
@@ -193,9 +168,6 @@ fn exemplar_in(
 }
 
 ///|
-// The populated buckets of one side as spans and deltas. A gap of one or two empty buckets is
-// carried as zero deltas inside the span rather than as a new span, as client_golang does, so
-// that the same buckets come out as the same bytes.
 fn spans_of(
   buckets : Array[(Int32, Int64)],
 ) -> (Array[(Int32, Int32)], Array[Int64]) {
@@ -243,9 +215,6 @@ fn histogram(
   let body = Buffer()
   append_uint(body, 1, count)
   append_double(body, 2, sum)
-  // The +Inf bucket is not written: the count is that bucket, and a scraper
-  // adds it back, as client_golang leaves it out. It is written when it carries an
-  // exemplar, which has nowhere else to go.
   for i, entry in buckets {
     if entry.0 != 1.0 / 0.0 {
       append_message(
@@ -270,8 +239,6 @@ fn histogram(
     for d in negative_deltas {
       append_sint(body, 10, d)
     }
-    // A native histogram with no observation and an exact zero bucket would otherwise look
-    // like a classic one; an empty span says it is native.
     if native.zero_threshold == 0.0 &&
       native.zero_count == 0L &&
       positive.is_empty() &&
@@ -284,8 +251,6 @@ fn histogram(
     for d in positive_deltas {
       append_sint(body, 13, d)
     }
-  }
-  if sparse is Some(native) {
     for ex in native.exemplars {
       append_message(body, 16, exemplar_proto(ex))
     }
@@ -295,46 +260,39 @@ fn histogram(
 
 ///|
 fn first_exemplar(exemplars : Array[@metric.Exemplar]) -> @metric.Exemplar? {
-  match exemplars.length() {
-    0 => None
-    _ => Some(exemplars[0])
+  if exemplars.length() == 0 {
+    None
+  } else {
+    Some(exemplars[0])
   }
 }
 
 ///|
-// The timestamp field, in the milliseconds the schema counts.
 fn append_timestamp(buf : Buffer, timestamp : Double?) -> Unit {
-  match timestamp {
-    Some(ts) => append_uint(buf, 6, (ts * 1000.0).to_int64())
-    None => ()
+  if timestamp is Some(ts) {
+    append_uint(buf, 6, (ts * 1000.0).to_int64())
   }
 }
 
 ///|
-// The sub-message a numeric point fills: a counter's value goes in the counter
-// field with its exemplar, an untyped point in the untyped field, and every
-// other kind as a gauge.
 fn number_metric(family : @metric.MetricFamily, point : @metric.Point) -> Bytes {
   let body = Buffer()
   for pair in point.labels {
     append_message(body, 1, label_pair(pair.0, pair.1))
   }
-  match point.value {
-    @metric.Value::Number(v) =>
-      match family.kind {
-        @metric.Kind::Counter =>
-          append_message(body, 3, counter(v, first_exemplar(point.exemplars)))
-        @metric.Kind::Unknown => append_message(body, 5, gauge(v))
-        _ => append_message(body, 2, gauge(v))
-      }
-    _ => ()
+  if point.value is @metric.Value::Number(v) {
+    match family.kind {
+      @metric.Kind::Counter =>
+        append_message(body, 3, counter(v, first_exemplar(point.exemplars)))
+      @metric.Kind::Unknown => append_message(body, 5, gauge(v))
+      _ => append_message(body, 2, gauge(v))
+    }
   }
   append_timestamp(body, point.timestamp)
   body.to_bytes()
 }
 
 ///|
-// The sub-message a histogram point fills, in the histogram field.
 fn histogram_metric(point : @metric.Point) -> Bytes {
   let body = Buffer()
   for pair in point.labels {
@@ -360,48 +318,39 @@ fn histogram_metric(point : @metric.Point) -> Bytes {
 }
 
 ///|
-// The sub-message a summary point fills, in the summary field.
 fn summary_metric(point : @metric.Point) -> Bytes {
   let body = Buffer()
   for pair in point.labels {
     append_message(body, 1, label_pair(pair.0, pair.1))
   }
-  match point.value {
-    @metric.Value::Quantiles(quantiles~, sum~, count~) =>
-      append_message(body, 4, summary(count, sum, quantiles))
-    _ => ()
+  if point.value is @metric.Value::Quantiles(quantiles~, sum~, count~) {
+    append_message(body, 4, summary(count, sum, quantiles))
   }
   append_timestamp(body, point.timestamp)
   body.to_bytes()
 }
 
 ///|
-// A state set is not one series: it is one gauge per state, each named by a
-// label that carries the state. Each state becomes its own Metric.
 fn state_metrics(
   family : @metric.MetricFamily,
   point : @metric.Point,
   out : Buffer,
 ) -> Unit {
-  match point.value {
-    @metric.Value::State(states~) =>
-      for state in states {
-        let body = Buffer()
-        for pair in point.labels {
-          append_message(body, 1, label_pair(pair.0, pair.1))
-        }
-        append_message(body, 1, label_pair(family.name, state.0))
-        append_message(body, 2, gauge(if state.1 { 1.0 } else { 0.0 }))
-        append_timestamp(body, point.timestamp)
-        append_message(out, 4, body.to_bytes())
+  if point.value is @metric.Value::State(states~) {
+    for state in states {
+      let body = Buffer()
+      for pair in point.labels {
+        append_message(body, 1, label_pair(pair.0, pair.1))
       }
-    _ => ()
+      append_message(body, 1, label_pair(family.name, state.0))
+      append_message(body, 2, gauge(if state.1 { 1.0 } else { 0.0 }))
+      append_timestamp(body, point.timestamp)
+      append_message(out, 4, body.to_bytes())
+    }
   }
 }
 
 ///|
-// The Metrics of one family: a point that is a state set yields one Metric per
-// state, and any other point yields one.
 fn encode_family_metrics(
   family : @metric.MetricFamily,
   point : @metric.Point,
@@ -420,8 +369,6 @@ fn encode_family_metrics(
 ///|
 fn encode_family(family : @metric.MetricFamily) -> Bytes {
   let body = Buffer()
-  // Prometheus takes a protobuf family's name as the series name, as
-  // client_golang writes it: a counter's carries `_total`, an info's `_info`.
   append_string(body, 1, text_declared(family.kind, family.name).0)
   append_string(body, 2, family.help)
   append_enum(body, 3, proto_type(family.kind))
@@ -432,14 +379,8 @@ fn encode_family(family : @metric.MetricFamily) -> Bytes {
 }
 
 ///|
-/// Write families in the Prometheus protobuf format: a length-delimited stream
-/// of `io.prometheus.client.MetricFamily` messages, the bytes a scraper reads
-/// when it answers `application/vnd.google.protobuf`. It shares the text
-/// formats' snapshot, so one scrape is every format. A family is named as the
-/// text format declares it, so a counter is `<name>_total` with its value in
-/// the counter field and an info is `<name>_info`; a histogram keeps its
-/// cumulative buckets, sum, and count, its `+Inf` bucket being the count; a summary keeps
-/// its count, sum, and quantiles; a state set is a gauge per state.
+/// Write families in the Prometheus delimited protobuf format
+/// (`io.prometheus.client.MetricFamily`).
 pub fn protobuf(families : Array[@metric.MetricFamily]) -> Bytes {
   let out = Buffer()
   for family in families {

@@ -24,17 +24,20 @@ fn key_of(values : Array[String]) -> String {
 priv struct FamilyEntry[M] {
   values : Array[String]
   metric : M
+  mut last_used : Double
 }
 
 ///|
-/// A family of metrics sharing one name and one fixed list of label names. The
-/// label names are fixed at construction; `labels` gets or creates the child for
-/// one combination of values.
+/// A family of metrics sharing one name and one fixed list of label names.
+/// Supports optional `CardinalityPolicy` (`Overflow`, `Refuse`, `Evict`) and idle TTL.
 struct Family[M] {
   names : Array[String]
   make : () -> M raise Refused
   mut children : Map[String, FamilyEntry[M]]
   cached_kind : Kind?
+  policy : CardinalityPolicy
+  clock : () -> Double
+  mut overflow_entry : FamilyEntry[M]?
 }
 
 ///|
@@ -42,12 +45,11 @@ struct Family[M] {
 pub fn[M : Metric] Family::new(
   names : Array[String],
   make : () -> M raise Refused,
+  policy~ : CardinalityPolicy = default_cardinality,
+  clock? : () -> Double,
 ) -> Family[M] raise Refused {
   let probe = make()
   let kind = Metric::kind(probe)
-  // These names are spent by the rendered sample: a histogram writes `le`, a
-  // summary writes `quantile`, and a second label of that name would make the
-  // line unreadable. Refused here, where the family's labels are decided.
   for i = 0; i < names.length(); i = i + 1 {
     check_label_name(names[i])
     for j = i + 1; j < names.length(); j = j + 1 {
@@ -67,12 +69,51 @@ pub fn[M : Metric] Family::new(
       _ => ()
     }
   }
-  { names, make, children: Map([]), cached_kind: Some(kind), }
+  {
+    names,
+    make,
+    children: Map([]),
+    cached_kind: Some(kind),
+    policy,
+    clock: clock.unwrap_or(wall),
+    overflow_entry: None,
+  }
 }
 
 ///|
-/// The child for `values`, created if this is the first time it is seen. A
-/// value count that does not match the family's label names is refused.
+fn[M] Family::evict_idle(self : Family[M], now : Double) -> Unit {
+  if self.policy.idle_ttl <= 0.0 {
+    return
+  }
+  let expired : Array[String] = []
+  for key, entry in self.children {
+    if now - entry.last_used >= self.policy.idle_ttl {
+      expired.push(key)
+    }
+  }
+  for key in expired {
+    self.children.remove(key)
+  }
+}
+
+///|
+fn[M] Family::evict_lru(self : Family[M]) -> Unit {
+  let mut oldest_key : String? = None
+  let mut oldest_at = 0.0
+  for key, entry in self.children {
+    if oldest_key is None || entry.last_used < oldest_at {
+      oldest_key = Some(key)
+      oldest_at = entry.last_used
+    }
+  }
+  if oldest_key is Some(k) {
+    self.children.remove(k)
+  }
+}
+
+///|
+/// The child for `values`, created if this is the first time it is seen.
+#alias("_[_]")
 pub fn[M] Family::labels(
   self : Family[M],
   values : Array[String],
@@ -85,41 +126,77 @@ pub fn[M] Family::labels(
       values.length().to_string(),
     )
   }
+  let tracked = self.policy.max_series > 0 || self.policy.idle_ttl > 0.0
+  let now = if tracked { (self.clock)() } else { 0.0 }
   let key = key_of(values)
   match self.children.get(key) {
-    Some(entry) => entry.metric
+    Some(entry) => {
+      if tracked {
+        entry.last_used = now
+      }
+      entry.metric
+    }
     None => {
+      if tracked {
+        self.evict_idle(now)
+      }
+      if self.policy.max_series > 0 &&
+        self.children.length() >= self.policy.max_series {
+        match self.policy.action {
+          Overflow =>
+            match self.overflow_entry {
+              Some(ov) => {
+                ov.last_used = now
+                return ov.metric
+              }
+              None => {
+                let ov_values = Array::make(
+                  self.names.length(),
+                  self.policy.overflow_label,
+                )
+                let metric = (self.make)()
+                self.overflow_entry = Some({
+                  values: ov_values,
+                  metric,
+                  last_used: now,
+                })
+                return metric
+              }
+            }
+          Refuse =>
+            raise Refused(
+              "cardinality limit exceeded: max_series=" +
+              self.policy.max_series.to_string(),
+            )
+          Evict => self.evict_lru()
+        }
+      }
       let metric = (self.make)()
-      self.children[key] = { values, metric, }
+      self.children[key] = { values, metric, last_used: now, }
       metric
     }
   }
 }
 
 ///|
-/// Drop the child for `values` if it exists.
 pub fn[M] Family::remove(self : Family[M], values : Array[String]) -> Unit {
   self.children.remove(key_of(values))
 }
 
 ///|
-/// Drop every child.
 pub fn[M] Family::clear(self : Family[M]) -> Unit {
   self.children = Map([])
+  self.overflow_entry = None
 }
 
 ///|
-/// The number of children seen so far.
 pub fn[M] Family::size(self : Family[M]) -> Int32 {
   self.children.length()
 }
 
 ///|
 pub impl[M : Metric] Metric for Family[M] with fn kind(self) {
-  match self.cached_kind {
-    Some(k) => k
-    None => Kind::Unknown
-  }
+  self.cached_kind.unwrap_or(Kind::Unknown)
 }
 
 ///|
@@ -134,117 +211,17 @@ pub impl[M : Metric] Metric for Family[M] with fn points(self) {
       out.push({ ..p, labels: pairs + p.labels, })
     }
   }
+  if self.overflow_entry is Some(entry) {
+    let pairs : Array[(String, String)] = []
+    for i = 0; i < self.names.length(); i = i + 1 {
+      pairs.push((self.names[i], entry.values[i]))
+    }
+    for p in Metric::points(entry.metric) {
+      out.push({ ..p, labels: pairs + p.labels, })
+    }
+  }
   out
 }
 
 ///|
 pub extend Family with Metric::{kind, points}
-
-///|
-priv struct TypedChild[M] {
-  pairs : Array[(String, String)]
-  metric : M
-}
-
-///|
-/// A family keyed by a typed label set. Use this instead of `Family` when the
-/// label combination is better expressed as a record than as an array of
-/// strings; the record must implement `LabelSet` and be hashable and comparable.
-struct TypedFamily[L, M] {
-  make : () -> M raise Refused
-  mut children : Array[TypedChild[M]]
-  mut index : Map[L, Int32]
-  cached_kind : Kind?
-}
-
-///|
-/// A typed family, creating a child with `make` on first sight.
-pub fn[L : Hash + Eq, M : Metric] TypedFamily::new(
-  make : () -> M raise Refused,
-) -> TypedFamily[L, M] raise Refused {
-  let probe = make()
-  {
-    make,
-    children: [],
-    index: Map([]),
-    cached_kind: Some(Metric::kind(probe)),
-  }
-}
-
-///|
-/// The child for `labels`, created if this is the first time it is seen.
-pub fn[L : Hash + Eq + LabelSet, M] TypedFamily::get(
-  self : TypedFamily[L, M],
-  labels : L,
-) -> M raise Refused {
-  match self.index.get(labels) {
-    Some(i) => self.children[i].metric
-    None => {
-      let pairs = LabelSet::pairs(labels)
-      let metric = (self.make)()
-      let i = self.children.length()
-      self.children.push({ pairs, metric, })
-      self.index[labels] = i
-      metric
-    }
-  }
-}
-
-///|
-/// Drop the child for `labels` if it exists.
-pub fn[L : Hash + Eq, M] TypedFamily::remove(
-  self : TypedFamily[L, M],
-  labels : L,
-) -> Unit {
-  match self.index.get(labels) {
-    Some(i) => {
-      ignore(self.children.remove(i))
-      ignore(self.index.remove(labels))
-      let rebuilt : Map[L, Int32] = Map([])
-      for key, old in self.index {
-        if old > i {
-          rebuilt[key] = old - 1
-        } else {
-          rebuilt[key] = old
-        }
-      }
-      self.index = rebuilt
-    }
-    None => ()
-  }
-}
-
-///|
-/// Drop every child.
-pub fn[L : Hash + Eq, M] TypedFamily::clear(self : TypedFamily[L, M]) -> Unit {
-  self.children = []
-  self.index = Map([])
-}
-
-///|
-/// The number of children seen so far.
-pub fn[L, M] TypedFamily::size(self : TypedFamily[L, M]) -> Int32 {
-  self.children.length()
-}
-
-///|
-pub impl[L, M : Metric] Metric for TypedFamily[L, M] with fn kind(self) {
-  match self.cached_kind {
-    Some(k) => k
-    None => Kind::Unknown
-  }
-}
-
-///|
-pub impl[L, M : Metric] Metric for TypedFamily[L, M] with fn points(self) {
-  let out : Array[Point] = []
-  for child in self.children {
-    for p in Metric::points(child.metric) {
-      out.push({ ..p, labels: child.pairs + p.labels, })
-    }
-  }
-  out
-}
-
-///|
-pub extend TypedFamily with Metric::{kind, points}

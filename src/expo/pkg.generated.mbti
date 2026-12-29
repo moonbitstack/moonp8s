@@ -2,6 +2,7 @@
 package "moonbitstack/moonp8s/expo"
 
 import {
+  "moonbitlang/core/debug",
   "moonbitstack/moonp8s/metric",
 }
 
@@ -12,17 +13,23 @@ pub fn escape_label_value(String) -> String
 
 pub fn format_float(Double) -> String
 
+pub fn lint(ArrayView[@metric.MetricFamily]) -> Array[LintProblem]
+
 pub fn negotiate(String) -> Format
 
 pub fn openmetrics(Array[@metric.MetricFamily]) -> String
 
-pub fn parse(String, format? : Format) -> Array[@metric.MetricFamily] raise @metric.Refused
+pub fn openmetrics_into(Array[@metric.MetricFamily], &ByteSink) -> Unit
+
+pub fn parse(String, format? : Format, strict? : Bool) -> Array[@metric.MetricFamily] raise @metric.Refused
 
 pub fn protobuf(Array[@metric.MetricFamily]) -> Bytes
 
 pub let protobuf_content_type : String
 
 pub fn text(Array[@metric.MetricFamily]) -> String
+
+pub fn text_into(Array[@metric.MetricFamily], &ByteSink) -> Unit
 
 pub fn wants_protobuf(String) -> Bool
 
@@ -35,6 +42,16 @@ pub(all) enum Format {
 }
 pub fn Format::content_type(Self) -> String
 
+#derive(Eq, @debug.Debug)
+pub(all) struct LintProblem {
+  rule : String
+  metric : String
+  message : String
+}
+
 // Type aliases
 
 // Traits
+pub(open) trait ByteSink {
+  fn write_str(Self, String) -> Unit
+}

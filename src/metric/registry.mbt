@@ -26,6 +26,8 @@ priv struct Entry {
 struct Registry {
   prefix : String
   labels : Array[(String, String)]
+  config : P8sConfig
+  trace_hook : TraceHook?
   entries : Array[Entry]
   seen : Map[String, Unit]
   /// Every sample name already spent, mapped to the family that spends it. A
@@ -37,10 +39,13 @@ struct Registry {
 
 ///|
 /// An empty registry. `prefix` is prepended to every registered name, and
-/// `labels` is added to every series.
+/// `labels` is added to every series. Optional `config` and `trace_hook` set
+/// defaults for histograms and cardinality guards created through this registry.
 pub fn Registry::new(
   prefix? : String,
   labels? : Array[(String, String)],
+  config? : P8sConfig,
+  trace_hook? : TraceHook,
 ) -> Registry raise Refused {
   let prefix = prefix.unwrap_or("")
   let labels = labels.unwrap_or([])
@@ -53,11 +58,19 @@ pub fn Registry::new(
   {
     prefix,
     labels,
+    config: config.unwrap_or(default_config),
+    trace_hook,
     entries: [],
     seen: Map([]),
     taken: Map([]),
     collectors: [],
   }
+}
+
+///|
+/// The resolved `P8sConfig` attached to this registry.
+pub fn Registry::config(self : Registry) -> P8sConfig {
+  self.config
 }
 
 ///|
@@ -202,7 +215,7 @@ pub fn Registry::gauge(
 
 ///|
 /// Create a histogram, register it, and return it. `buckets` and `native` are as
-/// `Histogram::new` takes them.
+/// `Histogram::new` takes them, falling back to this registry's `P8sConfig` and `TraceHook`.
 pub fn Registry::histogram(
   self : Registry,
   name : String,
@@ -210,8 +223,26 @@ pub fn Registry::histogram(
   buckets? : Array[Double],
   unit? : String,
   native? : Native,
+  trace_hook? : TraceHook,
 ) -> Histogram raise Refused {
-  let metric = Histogram::new(buckets?, native?)
+  let effective_native = match native {
+    Some(n) => Some(n)
+    None => self.config.native_config
+  }
+  let effective_buckets = match (buckets, effective_native) {
+    (Some(b), _) => Some(b)
+    (None, Some(_)) => None
+    (None, None) => Some(self.config.default_buckets)
+  }
+  let hook = match trace_hook {
+    Some(h) => Some(h)
+    None => self.trace_hook
+  }
+  let metric = Histogram::new(
+    buckets?=effective_buckets,
+    native?=effective_native,
+    trace_hook?=hook,
+  )
   self.register(name, help, metric, unit?)
   metric
 }
@@ -239,6 +270,8 @@ pub fn Registry::sub(
   {
     prefix: combined,
     labels: self.labels + extra,
+    config: self.config,
+    trace_hook: self.trace_hook,
     entries: [],
     seen: Map([]),
     taken: Map([]),

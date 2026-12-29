@@ -2,13 +2,25 @@
 package "moonbitstack/moonp8s/laws"
 
 // Values
+pub fn cardinality_admit(Int32, Int32) -> Int32
+
+pub fn cardinality_evict(Int32, Int32) -> Int32
+
 pub fn clamp_permille(Int32) -> Int32
 
+pub fn coarsen_pair(Int32, Int32) -> Int32
+
 pub fn counter_step(Int32, Int32) -> Int32
+
+pub fn cumulative_next(Int32, Int32) -> Int32
 
 pub fn observe_counter(Int32, Int32) -> Int32
 
 pub fn observe_counter_idempotent_zero(Int32) -> Int32
+
+pub fn symbol_index_safe(Int32, Int32) -> Bool
+
+pub fn total_ge_last(Int32, Int32) -> Int32
 
 // Errors
 

@@ -9,7 +9,7 @@ import {
 // Values
 pub fn app(@metric.Registry) -> (@http.Request) -> @http.Response
 
-pub fn middleware(@metric.Registry, now? : () -> Double) -> (((@http.Request) -> @http.Response) -> ((@http.Request) -> @http.Response)) raise @metric.Refused
+pub fn middleware(@metric.Registry, now? : () -> Double, normalize_path? : (String) -> String) -> (((@http.Request) -> @http.Response) -> ((@http.Request) -> @http.Response)) raise @metric.Refused
 
 // Errors
 

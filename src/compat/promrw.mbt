@@ -310,18 +310,41 @@ pub fn write_request_of_registry(
 }
 
 ///|
+/// Encode and Snappy-block-compress a Remote-Write v1 `WriteRequest`.
+pub fn encode_write_request_snappy(req : WriteRequest) -> Bytes {
+  @snappy.snappy(encode_write_request(req)[:])
+}
+
+///|
+/// Decompress a Snappy-block-compressed Remote-Write v1 payload and decode it.
+pub fn decode_write_request_snappy(
+  data : BytesView,
+  limit? : Int32,
+) -> WriteRequest raise RemoteWriteError {
+  let raw = @snappy.unsnappy(data, limit?) catch {
+    e => raise InvalidWire("snappy decompress: " + e.to_string())
+  }
+  decode_write_request(raw[:])
+}
+
+///|
 /// Build a Prometheus Remote-Write v1 protobuf POST request for `req`.
+/// When `snappy` is true, compresses the body with Snappy block framing and
+/// adds `Content-Encoding: snappy`.
 pub fn RemoteWriter::protobuf_request(
   self : RemoteWriter,
   req : WriteRequest,
+  snappy~ : Bool = false,
 ) -> RemoteProtoRequest {
-  {
-    http_method: "POST",
-    url: self.endpoint,
-    headers: [
-      ("Content-Type", "application/x-protobuf"),
-      ("X-Prometheus-Remote-Write-Version", "0.1.0"),
-    ],
-    body: encode_write_request(req),
+  let headers : Array[(String, String)] = [
+    ("Content-Type", "application/x-protobuf"),
+    ("X-Prometheus-Remote-Write-Version", "0.1.0"),
+  ]
+  let body = if snappy {
+    headers.push(("Content-Encoding", "snappy"))
+    encode_write_request_snappy(req)
+  } else {
+    encode_write_request(req)
   }
+  { http_method: "POST", url: self.endpoint, headers, body, }
 }

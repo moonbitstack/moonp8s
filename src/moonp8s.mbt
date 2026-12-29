@@ -17,6 +17,7 @@ pub using @metric {
   type Sparse,
   type GaugeHistogram,
   type Summary,
+  type TDigest,
   type Info,
   type StateSet,
   type Family,
@@ -25,7 +26,13 @@ pub using @metric {
   type Registry,
   type ProcessCollector,
   type ProcessStats,
+  type CardinalityAction,
+  type CardinalityPolicy,
+  type P8sConfig,
+  type TraceHook,
   buckets,
+  default_cardinality,
+  default_config,
   exemplar_label_limit,
   exponential,
   exponential_range,
@@ -34,6 +41,8 @@ pub using @metric {
   is_valid_unit,
   linear,
   native,
+  parse_traceparent,
+  replace_exemplar,
 }
 
 ///|
@@ -41,12 +50,17 @@ pub using @metric {
 /// format a scraper reads.
 pub using @expo {
   type Format,
+  type LintProblem,
+  trait ByteSink,
   format_float,
+  lint,
   negotiate,
   openmetrics,
+  openmetrics_into,
   protobuf,
   protobuf_content_type,
   text,
+  text_into,
   wants_protobuf,
 }
 

@@ -136,6 +136,20 @@
   </div>
   <div class="api-doc"><p>The default bucket bounds the official Prometheus clients share: 0.005 through 10, fourteen finite bounds plus the implicit <code>+Inf</code> bucket every histogram has.</p></div>
 </article>
+<article class="api-entry" id="metric-default_cardinality" data-name="default_cardinality">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">default_cardinality</code><code class="api-sig">: CardinalityPolicy</code></span>
+  </div>
+  <div class="api-doc"><p>Hard cardinality guard for a <a href="#metric-Family"><code>Family</code></a> or <a href="#metric-TypedFamily"><code>TypedFamily</code></a>.</p></div>
+</article>
+<article class="api-entry" id="metric-default_config" data-name="default_config">
+  <div class="api-line">
+    <span class="api-kind">let</span>
+    <span class="api-call"><code class="api-name">default_config</code><code class="api-sig">: P8sConfig</code></span>
+  </div>
+  <div class="api-doc"><p>Unified three-layer observability configuration for <code>moonp8s</code>.</p></div>
+</article>
 <article class="api-entry" id="metric-exemplar_label_limit" data-name="exemplar_label_limit">
   <div class="api-line">
     <span class="api-kind">let</span>
@@ -155,8 +169,7 @@
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">exponential_range</code><code class="api-sig">(Double, Double, Int32) -&gt; Array[Double] raise Refused</code></span>
   </div>
-  <div class="api-doc"><p><code>count</code> bounds from <code>low</code> to <code>high</code>, each a fixed multiple of the one before, the multiple chosen so the last is <code>high</code>: <code>high / low</code> to the power <code>1 / (count - 1)</code>. Two bounds are the least that names a range, and a range that does not grow is refused rather than returned as a row of equal bounds.</p>
-<p>This is for the case where the interesting span is known and the ratio between steps is not: a request that answers in milliseconds or in seconds wants <code>exponential_range(0.001, 60.0, 12)</code>, not a factor picked by hand.</p></div>
+  <div class="api-doc"><p><code>count</code> bounds from <code>low</code> to <code>high</code>, each a fixed multiple of the one before.</p></div>
 </article>
 <article class="api-entry" id="metric-is_valid_label_name" data-name="is_valid_label_name">
   <div class="api-line">
@@ -193,12 +206,26 @@
   </div>
   <div class="api-doc"><p>The settings a native histogram starts from. <code>factor</code> 1.1 is the trade-off client_golang's documentation recommends (eight buckets per power of two); <code>zero_threshold</code> is its default, 2^-128; <code>max_buckets</code> 100 and <code>min_reset</code> fifteen minutes are what its native histogram example sets, since an unlimited bucket count lets wide-spread input grow the histogram without end; <code>max_zero_threshold</code> 0 never widens the zero bucket, its default; ten exemplars kept for five minutes are its defaults.</p></div>
 </article>
+<article class="api-entry" id="metric-parse_traceparent" data-name="parse_traceparent">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">parse_traceparent</code><code class="api-sig">(String) -&gt; (String, String)?</code></span>
+  </div>
+  <div class="api-doc"><p>Parse a W3C <code>traceparent</code> header (<code>00-&amp;lt;32hex&amp;gt;-&amp;lt;16hex&amp;gt;-&amp;lt;2hex&amp;gt;</code>) into <code>(trace_id, span_id)</code>. Returns <code>None</code> on malformed or all-zero IDs.</p></div>
+</article>
 <article class="api-entry" id="metric-point_of" data-name="point_of">
   <div class="api-line">
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">point_of</code><code class="api-sig">(Value) -&gt; Point</code></span>
   </div>
   <div class="api-doc"><p>A point with no labels and no metadata, the shape a bare metric collects into before its registry or family adds labels.</p></div>
+</article>
+<article class="api-entry" id="metric-replace_exemplar" data-name="replace_exemplar">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">replace_exemplar</code><code class="api-sig">(Exemplar?, Exemplar, Double, ttl? : Double) -&gt; Exemplar</code></span>
+  </div>
+  <div class="api-doc"><p>Bucket-aware exemplar replacement: prefer keeping the newer exemplar when the bucket is empty, the new observation is at least as high (tail latency), or the existing exemplar is older than <code>ttl</code> seconds.</p></div>
 </article>
 </div>
 <div class="api-group">
@@ -207,6 +234,7 @@
   <div class="api-line">
     <span class="api-kind">error</span>
     <span class="api-call"><code class="api-name">Refused</code></span>
+    <span class="api-meta">@moonward.ErrorClassified</span>
   </div>
   <div class="api-doc"><p>The one error this library raises: a request it will not honour, with the reason in the message. Messages carry the offending value and, where a position is meaningful, an <code>at</code> offset counted from zero.</p></div>
   <div class="api-variants">
@@ -216,6 +244,12 @@
     </div>
   </div>
   <div class="api-methods">
+<article class="api-entry api-method" id="metric-Refused-error_class" data-name="Refused::error_class">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">Refused::error_class</code><code class="api-sig">(Self) -&gt; @moonward.ErrorClass</code></span>
+  </div>
+</article>
 <article class="api-entry api-method" id="metric-Refused-message" data-name="Refused::message">
   <div class="api-line">
     <span class="api-kind">fn</span>
@@ -228,6 +262,69 @@
 </div>
 <div class="api-group">
   <h3 class="api-group-title">Types and methods</h3>
+<article class="api-entry" id="metric-CardinalityAction" data-name="CardinalityAction">
+  <div class="api-line">
+    <span class="api-kind">enum</span>
+    <span class="api-call"><code class="api-name">CardinalityAction</code></span>
+    <span class="api-meta">Eq · Debug</span>
+  </div>
+  <div class="api-doc"><p>What a family does when a new label combination would exceed <code>max_series</code>.</p></div>
+  <div class="api-variants">
+    <div class="api-variant">
+      <code>Overflow</code>
+      <p></p>
+    </div>
+    <div class="api-variant">
+      <code>Refuse</code>
+      <p></p>
+    </div>
+    <div class="api-variant">
+      <code>Evict</code>
+      <p></p>
+    </div>
+  </div>
+</article>
+<article class="api-entry" id="metric-CardinalityPolicy" data-name="CardinalityPolicy">
+  <div class="api-line">
+    <span class="api-kind">struct</span>
+    <span class="api-call"><code class="api-name">CardinalityPolicy</code></span>
+    <span class="api-meta">Eq · Debug · @moonknob.Mergeable</span>
+  </div>
+  <div class="api-doc"><p>Hard cardinality guard for a <a href="#metric-Family"><code>Family</code></a> or <a href="#metric-TypedFamily"><code>TypedFamily</code></a>.</p></div>
+  <dl class="api-fields">
+    <div>
+      <dt>max_series</dt>
+      <dd>Int32</dd>
+    </div>
+    <div>
+      <dt>action</dt>
+      <dd>CardinalityAction</dd>
+    </div>
+    <div>
+      <dt>overflow_label</dt>
+      <dd>String</dd>
+    </div>
+    <div>
+      <dt>idle_ttl</dt>
+      <dd>Double</dd>
+    </div>
+  </dl>
+  <div class="api-methods">
+<article class="api-entry api-method" id="metric-CardinalityPolicy-new" data-name="CardinalityPolicy::new">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">CardinalityPolicy::new</code><code class="api-sig">(max_series? : Int32, action? : CardinalityAction, overflow_label? : String, idle_ttl? : Double) -&gt; Self</code></span>
+  </div>
+</article>
+<article class="api-entry api-method" id="metric-CardinalityPolicy-resolve" data-name="CardinalityPolicy::resolve">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">CardinalityPolicy::resolve</code><code class="api-sig">(base? : Self, max_series? : Int32, action? : CardinalityAction, overflow_label? : String, idle_ttl? : Double, wins? : @moonknob.Wins, clash? : @moonknob.OnClash[Self], loc~ : SourceLoc) -&gt; Self</code></span>
+  </div>
+  <div class="api-doc"><p>Three-layer (<code>Preset &amp;lt; Config &amp;lt; Flat</code>) merge for <a href="#metric-CardinalityPolicy"><code>CardinalityPolicy</code></a>.</p></div>
+</article>
+  </div>
+</article>
 <article class="api-entry" id="metric-Counter" data-name="Counter">
   <div class="api-line">
     <span class="api-kind">type</span>
@@ -310,26 +407,25 @@
     <span class="api-kind">type</span>
     <span class="api-call"><code class="api-name">Family</code></span>
   </div>
-  <div class="api-doc"><p>A family of metrics sharing one name and one fixed list of label names. The label names are fixed at construction; <code>labels</code> gets or creates the child for one combination of values.</p></div>
+  <div class="api-doc"><p>A family of metrics sharing one name and one fixed list of label names. Supports optional <a href="#metric-CardinalityPolicy"><code>CardinalityPolicy</code></a> (<code>Overflow</code>, <code>Refuse</code>, <code>Evict</code>) and idle TTL.</p></div>
   <div class="api-methods">
 <article class="api-entry api-method" id="metric-Family-clear" data-name="Family::clear">
   <div class="api-line">
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">Family::clear</code><code class="api-sig">(Self[M]) -&gt; Unit</code></span>
   </div>
-  <div class="api-doc"><p>Drop every child.</p></div>
 </article>
 <article class="api-entry api-method" id="metric-Family-labels" data-name="Family::labels">
   <div class="api-line">
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">Family::labels</code><code class="api-sig">(Self[M], Array[String]) -&gt; M raise Refused</code></span>
   </div>
-  <div class="api-doc"><p>The child for <code>values</code>, created if this is the first time it is seen. A value count that does not match the family's label names is refused.</p></div>
+  <div class="api-doc"><p>The child for <code>values</code>, created if this is the first time it is seen.</p></div>
 </article>
 <article class="api-entry api-method" id="metric-Family-new" data-name="Family::new">
   <div class="api-line">
     <span class="api-kind">fn</span>
-    <span class="api-call"><code class="api-name">Family::new</code><code class="api-sig">(Array[String], () -&gt; M raise Refused) -&gt; Self[M] raise Refused</code></span>
+    <span class="api-call"><code class="api-name">Family::new</code><code class="api-sig">(Array[String], () -&gt; M raise Refused, policy? : CardinalityPolicy, clock? : () -&gt; Double) -&gt; Self[M] raise Refused</code></span>
   </div>
   <div class="api-doc"><p>A family over <code>names</code>, creating a child with <code>make</code> on first sight.</p></div>
 </article>
@@ -338,14 +434,12 @@
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">Family::remove</code><code class="api-sig">(Self[M], Array[String]) -&gt; Unit</code></span>
   </div>
-  <div class="api-doc"><p>Drop the child for <code>values</code> if it exists.</p></div>
 </article>
 <article class="api-entry api-method" id="metric-Family-size" data-name="Family::size">
   <div class="api-line">
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">Family::size</code><code class="api-sig">(Self[M]) -&gt; Int32</code></span>
   </div>
-  <div class="api-doc"><p>The number of children seen so far.</p></div>
 </article>
   </div>
   <p class="api-derived">Also on the type: <code>kind</code> · <code>points</code> — derived, or required by an implementation above.</p>
@@ -446,9 +540,9 @@
 <article class="api-entry api-method" id="metric-Histogram-new" data-name="Histogram::new">
   <div class="api-line">
     <span class="api-kind">fn</span>
-    <span class="api-call"><code class="api-name">Histogram::new</code><code class="api-sig">(buckets? : Array[Double], created? : Double, native? : Native, clock? : () -&gt; Double) -&gt; Self raise Refused</code></span>
+    <span class="api-call"><code class="api-name">Histogram::new</code><code class="api-sig">(buckets? : Array[Double], created? : Double, native? : Native, clock? : () -&gt; Double, trace_hook? : TraceHook) -&gt; Self raise Refused</code></span>
   </div>
-  <div class="api-doc"><p>A histogram over <a href="#metric-buckets"><code>buckets</code></a>. Without <a href="#metric-buckets"><code>buckets</code></a> it uses the shared defaults, or none at all when <a href="#metric-native"><code>native</code></a> is given, which is what client_golang does with a bucket factor and no bucket list. <a href="#metric-native"><code>native</code></a> adds native buckets with those settings; <code>clock</code> is the time in Unix seconds the native buckets' resets are measured by, the system clock unless given.</p></div>
+  <div class="api-doc"><p>A histogram over <a href="#metric-buckets"><code>buckets</code></a>. Without <a href="#metric-buckets"><code>buckets</code></a> it uses the shared defaults, or none at all when <a href="#metric-native"><code>native</code></a> is given, which is what client_golang does with a bucket factor and no bucket list. <a href="#metric-native"><code>native</code></a> adds native buckets with those settings; <code>clock</code> is the time in Unix seconds the native buckets' resets are measured by, the system clock unless given; <code>trace_hook</code> automatically attaches an exemplar from active trace context when no explicit exemplar is supplied.</p></div>
 </article>
 <article class="api-entry api-method" id="metric-Histogram-observe" data-name="Histogram::observe">
   <div class="api-line">
@@ -635,7 +729,7 @@
   <div class="api-line">
     <span class="api-kind">struct</span>
     <span class="api-call"><code class="api-name">Native</code></span>
-    <span class="api-meta">Eq · Debug</span>
+    <span class="api-meta">Eq · Debug · @moonknob.Mergeable</span>
   </div>
   <div class="api-doc"><p>How a histogram keeps native buckets. Passed to <a href="#metric-Histogram-new"><code>Histogram::new</code></a> as <a href="#metric-native"><code>native</code></a>, it adds them beside the classic buckets, or replaces those when no classic buckets are given.</p>
 <p>- <code>factor</code>: the largest ratio between the bounds of neighbouring buckets; the schema is the   coarsest one that keeps within it. Must be above 1. - <code>zero_threshold</code>: observations whose absolute value is at most this go to the zero bucket. - <code>max_buckets</code>: once more buckets than this are populated, the histogram is reset if   <code>min_reset</code> seconds have passed since the last reset, else the zero bucket is widened up   to <code>max_zero_threshold</code>, else every bucket is made twice as wide. 0 is no limit. - <code>min_reset</code>: seconds between resets; 0 never resets. A widened or coarsened histogram goes   back to its first resolution once this has passed. - <code>max_exemplars</code>, <code>exemplar_ttl</code>: how many exemplars the native buckets keep, and after how   many seconds an old one is the first to go; <code>max_exemplars</code> 0 keeps none.</p></div>
@@ -677,8 +771,64 @@
   </div>
   <div class="api-doc"><p><a href="#metric-native"><code>native</code></a> with the settings named here changed.</p></div>
 </article>
+<article class="api-entry api-method" id="metric-Native-resolve" data-name="Native::resolve">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">Native::resolve</code><code class="api-sig">(base? : Self, factor? : Double, zero_threshold? : Double, max_buckets? : Int32, min_reset? : Double, max_zero_threshold? : Double, max_exemplars? : Int32, exemplar_ttl? : Double, wins? : @moonknob.Wins, clash? : @moonknob.OnClash[Self], loc~ : SourceLoc) -&gt; Self</code></span>
+  </div>
+  <div class="api-doc"><p>Three-layer (<code>Preset &amp;lt; Config &amp;lt; Flat</code>) merge for <a href="#metric-Native"><code>Native</code></a> histogram settings.</p></div>
+</article>
   </div>
   <p class="api-derived">Also on the type: <code>equal</code> · <code>not_equal</code> · <code>to_repr</code> — derived, or required by an implementation above.</p>
+</article>
+<article class="api-entry" id="metric-P8sConfig" data-name="P8sConfig">
+  <div class="api-line">
+    <span class="api-kind">struct</span>
+    <span class="api-call"><code class="api-name">P8sConfig</code></span>
+    <span class="api-meta">Eq · Debug · @moonknob.Mergeable</span>
+  </div>
+  <div class="api-doc"><p>Unified three-layer observability configuration for <code>moonp8s</code>.</p></div>
+  <dl class="api-fields">
+    <div>
+      <dt>default_buckets</dt>
+      <dd>Array[Double]</dd>
+    </div>
+    <div>
+      <dt>native_config</dt>
+      <dd>Native?</dd>
+    </div>
+    <div>
+      <dt>cardinality</dt>
+      <dd>CardinalityPolicy</dd>
+    </div>
+    <div>
+      <dt>max_expose_bytes</dt>
+      <dd>Int32</dd>
+    </div>
+    <div>
+      <dt>summary_max_age</dt>
+      <dd>Double</dd>
+    </div>
+    <div>
+      <dt>summary_age_buckets</dt>
+      <dd>Int32</dd>
+    </div>
+  </dl>
+  <div class="api-methods">
+<article class="api-entry api-method" id="metric-P8sConfig-new" data-name="P8sConfig::new">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">P8sConfig::new</code><code class="api-sig">(default_buckets? : Array[Double], native_config? : Native, cardinality? : CardinalityPolicy, max_expose_bytes? : Int32, summary_max_age? : Double, summary_age_buckets? : Int32) -&gt; Self</code></span>
+  </div>
+</article>
+<article class="api-entry api-method" id="metric-P8sConfig-resolve" data-name="P8sConfig::resolve">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">P8sConfig::resolve</code><code class="api-sig">(base? : Self, default_buckets? : Array[Double], native_config? : Native?, cardinality? : CardinalityPolicy, max_expose_bytes? : Int32, summary_max_age? : Double, summary_age_buckets? : Int32, wins? : @moonknob.Wins, clash? : @moonknob.OnClash[Self], loc~ : SourceLoc) -&gt; Self</code></span>
+  </div>
+  <div class="api-doc"><p>Three-layer (<code>Preset &amp;lt; Config &amp;lt; Flat</code>) resolution for <a href="#metric-P8sConfig"><code>P8sConfig</code></a>.</p></div>
+</article>
+  </div>
 </article>
 <article class="api-entry" id="metric-Point" data-name="Point">
   <div class="api-line">
@@ -778,6 +928,13 @@
   </div>
   <div class="api-doc"><p>Add a custom collector. Its families are exposed after the registered metrics, with this registry's prefix and labels applied.</p></div>
 </article>
+<article class="api-entry api-method" id="metric-Registry-config" data-name="Registry::config">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">Registry::config</code><code class="api-sig">(Self) -&gt; P8sConfig</code></span>
+  </div>
+  <div class="api-doc"><p>The resolved <a href="#metric-P8sConfig"><code>P8sConfig</code></a> attached to this registry.</p></div>
+</article>
 <article class="api-entry api-method" id="metric-Registry-counter" data-name="Registry::counter">
   <div class="api-line">
     <span class="api-kind">fn</span>
@@ -795,16 +952,16 @@
 <article class="api-entry api-method" id="metric-Registry-histogram" data-name="Registry::histogram">
   <div class="api-line">
     <span class="api-kind">fn</span>
-    <span class="api-call"><code class="api-name">Registry::histogram</code><code class="api-sig">(Self, String, String, buckets? : Array[Double], unit? : String, native? : Native) -&gt; Histogram raise Refused</code></span>
+    <span class="api-call"><code class="api-name">Registry::histogram</code><code class="api-sig">(Self, String, String, buckets? : Array[Double], unit? : String, native? : Native, trace_hook? : TraceHook) -&gt; Histogram raise Refused</code></span>
   </div>
-  <div class="api-doc"><p>Create a histogram, register it, and return it. <a href="#metric-buckets"><code>buckets</code></a> and <a href="#metric-native"><code>native</code></a> are as <a href="#metric-Histogram-new"><code>Histogram::new</code></a> takes them.</p></div>
+  <div class="api-doc"><p>Create a histogram, register it, and return it. <a href="#metric-buckets"><code>buckets</code></a> and <a href="#metric-native"><code>native</code></a> are as <a href="#metric-Histogram-new"><code>Histogram::new</code></a> takes them, falling back to this registry's <a href="#metric-P8sConfig"><code>P8sConfig</code></a> and <a href="#metric-TraceHook"><code>TraceHook</code></a>.</p></div>
 </article>
 <article class="api-entry api-method" id="metric-Registry-new" data-name="Registry::new">
   <div class="api-line">
     <span class="api-kind">fn</span>
-    <span class="api-call"><code class="api-name">Registry::new</code><code class="api-sig">(prefix? : String, labels? : Array[(String, String)]) -&gt; Self raise Refused</code></span>
+    <span class="api-call"><code class="api-name">Registry::new</code><code class="api-sig">(prefix? : String, labels? : Array[(String, String)], config? : P8sConfig, trace_hook? : TraceHook) -&gt; Self raise Refused</code></span>
   </div>
-  <div class="api-doc"><p>An empty registry. <code>prefix</code> is prepended to every registered name, and <code>labels</code> is added to every series.</p></div>
+  <div class="api-doc"><p>An empty registry. <code>prefix</code> is prepended to every registered name, and <code>labels</code> is added to every series. Optional <code>config</code> and <code>trace_hook</code> set defaults for histograms and cardinality guards created through this registry.</p></div>
 </article>
 <article class="api-entry api-method" id="metric-Registry-register" data-name="Registry::register">
   <div class="api-line">
@@ -915,14 +1072,13 @@
     <span class="api-call"><code class="api-name">Summary</code></span>
     <span class="api-meta">Metric</span>
   </div>
-  <div class="api-doc"><p>A summary: the count and sum of the observations, plus approximate quantiles when the constructor is given target quantiles and their permitted rank error.</p></div>
+  <div class="api-doc"><p>A summary: the count and sum of the observations, plus approximate quantiles when the constructor is given target quantiles and their permitted rank error. Supports optional sliding time window (<code>max_age</code>, <code>age_buckets</code>, <code>clock</code>) backed by targeted-error <code>CKMS</code> buckets.</p></div>
   <div class="api-methods">
 <article class="api-entry api-method" id="metric-Summary-new" data-name="Summary::new">
   <div class="api-line">
     <span class="api-kind">fn</span>
-    <span class="api-call"><code class="api-name">Summary::new</code><code class="api-sig">(quantiles? : Array[(Double, Double)], created? : Double) -&gt; Self raise Refused</code></span>
+    <span class="api-call"><code class="api-name">Summary::new</code><code class="api-sig">(quantiles? : Array[(Double, Double)], created? : Double, max_age? : Double, age_buckets? : Int32, clock? : () -&gt; Double) -&gt; Self raise Refused</code></span>
   </div>
-  <div class="api-doc"><p>A summary. With <code>quantiles</code> (pairs of target quantile and permitted error), observations also feed a sketch so that <code>snapshot</code> can report those quantiles; without them the summary carries only count and sum, as the official clients do by default.</p></div>
 </article>
 <article class="api-entry api-method" id="metric-Summary-observe" data-name="Summary::observe">
   <div class="api-line">
@@ -948,19 +1104,97 @@
   </div>
   <p class="api-derived">Also on the type: <code>kind</code> · <code>points</code> — derived, or required by an implementation above.</p>
 </article>
+<article class="api-entry" id="metric-TDigest" data-name="TDigest">
+  <div class="api-line">
+    <span class="api-kind">struct</span>
+    <span class="api-call"><code class="api-name">TDigest</code></span>
+  </div>
+  <div class="api-doc"><p>Mergeable centroid quantile sketch (Dunning T-Digest).</p></div>
+  <dl class="api-fields">
+    <div>
+      <dt>compression</dt>
+      <dd>Double</dd>
+    </div>
+    <div>
+      <dt>centroids</dt>
+      <dd>Array[(Double, Double)]</dd>
+    </div>
+  </dl>
+  <div class="api-methods">
+<article class="api-entry api-method" id="metric-TDigest-count" data-name="TDigest::count">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">TDigest::count</code><code class="api-sig">(Self) -&gt; Double</code></span>
+  </div>
+</article>
+<article class="api-entry api-method" id="metric-TDigest-insert" data-name="TDigest::insert">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">TDigest::insert</code><code class="api-sig">(Self, Double, weight? : Double) -&gt; Unit</code></span>
+  </div>
+</article>
+<article class="api-entry api-method" id="metric-TDigest-merge" data-name="TDigest::merge">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">TDigest::merge</code><code class="api-sig">(Self, Self) -&gt; Unit</code></span>
+  </div>
+  <div class="api-doc"><p>Merge another <a href="#metric-TDigest"><code>TDigest</code></a> into <code>self</code> in place.</p></div>
+</article>
+<article class="api-entry api-method" id="metric-TDigest-new" data-name="TDigest::new">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">TDigest::new</code><code class="api-sig">(compression? : Double) -&gt; Self</code></span>
+  </div>
+</article>
+<article class="api-entry api-method" id="metric-TDigest-query" data-name="TDigest::query">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">TDigest::query</code><code class="api-sig">(Self, Double) -&gt; Double</code></span>
+  </div>
+  <div class="api-doc"><p>Estimate quantile <code>q</code> in <code>[0, 1]</code>. Returns <code>NaN</code> when empty.</p></div>
+</article>
+  </div>
+</article>
+<article class="api-entry" id="metric-TraceHook" data-name="TraceHook">
+  <div class="api-line">
+    <span class="api-kind">struct</span>
+    <span class="api-call"><code class="api-name">TraceHook</code></span>
+  </div>
+  <div class="api-doc"><p>Zero-coupling trace context hook returning an active <code>(trace_id, span_id)</code> pair when a span is in scope. Lets <code>moonp8s</code> attach OpenMetrics exemplars without importing <code>moontel</code>.</p></div>
+  <dl class="api-fields">
+    <div>
+      <dt>extract</dt>
+      <dd>() -&gt; (String, String)?</dd>
+    </div>
+  </dl>
+  <div class="api-methods">
+<article class="api-entry api-method" id="metric-TraceHook-new" data-name="TraceHook::new">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">TraceHook::new</code><code class="api-sig">(() -&gt; (String, String)?) -&gt; Self</code></span>
+  </div>
+</article>
+<article class="api-entry api-method" id="metric-TraceHook-sample" data-name="TraceHook::sample">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">TraceHook::sample</code><code class="api-sig">(Self, Double, timestamp? : Double) -&gt; Exemplar?</code></span>
+  </div>
+  <div class="api-doc"><p>Build an <a href="#metric-Exemplar"><code>Exemplar</code></a> from the active trace context if one is present and its combined label length fits within <a href="#metric-exemplar_label_limit"><code>exemplar_label_limit</code></a> (128 code points).</p></div>
+</article>
+  </div>
+</article>
 <article class="api-entry" id="metric-TypedFamily" data-name="TypedFamily">
   <div class="api-line">
     <span class="api-kind">type</span>
     <span class="api-call"><code class="api-name">TypedFamily</code></span>
   </div>
-  <div class="api-doc"><p>A family keyed by a typed label set. Use this instead of <a href="#metric-Family"><code>Family</code></a> when the label combination is better expressed as a record than as an array of strings; the record must implement <a href="#metric-LabelSet"><code>LabelSet</code></a> and be hashable and comparable.</p></div>
+  <div class="api-doc"><p>A family keyed by a typed label set implementing <code>LabelSet + Hash + Eq</code>.</p></div>
   <div class="api-methods">
 <article class="api-entry api-method" id="metric-TypedFamily-clear" data-name="TypedFamily::clear">
   <div class="api-line">
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">TypedFamily::clear</code><code class="api-sig">(Self[L, M]) -&gt; Unit</code></span>
   </div>
-  <div class="api-doc"><p>Drop every child.</p></div>
 </article>
 <article class="api-entry api-method" id="metric-TypedFamily-get" data-name="TypedFamily::get">
   <div class="api-line">
@@ -972,7 +1206,7 @@
 <article class="api-entry api-method" id="metric-TypedFamily-new" data-name="TypedFamily::new">
   <div class="api-line">
     <span class="api-kind">fn</span>
-    <span class="api-call"><code class="api-name">TypedFamily::new</code><code class="api-sig">(() -&gt; M raise Refused) -&gt; Self[L, M] raise Refused</code></span>
+    <span class="api-call"><code class="api-name">TypedFamily::new</code><code class="api-sig">(() -&gt; M raise Refused, policy? : CardinalityPolicy, clock? : () -&gt; Double) -&gt; Self[L, M] raise Refused</code></span>
   </div>
   <div class="api-doc"><p>A typed family, creating a child with <code>make</code> on first sight.</p></div>
 </article>
@@ -981,14 +1215,12 @@
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">TypedFamily::remove</code><code class="api-sig">(Self[L, M], L) -&gt; Unit</code></span>
   </div>
-  <div class="api-doc"><p>Drop the child for <code>labels</code> if it exists.</p></div>
 </article>
 <article class="api-entry api-method" id="metric-TypedFamily-size" data-name="TypedFamily::size">
   <div class="api-line">
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">TypedFamily::size</code><code class="api-sig">(Self[L, M]) -&gt; Int32</code></span>
   </div>
-  <div class="api-doc"><p>The number of children seen so far.</p></div>
 </article>
   </div>
   <p class="api-derived">Also on the type: <code>kind</code> · <code>points</code> — derived, or required by an implementation above.</p>
@@ -1117,6 +1349,13 @@ only native ones). Text formats carry the classic part; protobuf carries both.</
   </div>
   <div class="api-doc"><p>Format a float the way the official clients do: <code>+Inf</code>, <code>-Inf</code>, and <code>NaN</code> by name; otherwise the shortest decimal that round-trips, with a <code>.0</code> on integers and Go's switch to a two-digit exponent once the integer part is longer than six digits (so <code>1000000.0</code> is <code>1e+06</code>, matching what a Prometheus scrape expects to read).</p></div>
 </article>
+<article class="api-entry" id="expo-lint" data-name="lint">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">lint</code><code class="api-sig">(ArrayView[@metric.MetricFamily]) -&gt; Array[LintProblem]</code></span>
+  </div>
+  <div class="api-doc"><p>Run <code>promtool check metrics</code>-equivalent static and structural checks on a batch of <a href="#metric-MetricFamily"><code>MetricFamily</code></a> snapshots.</p></div>
+</article>
 <article class="api-entry" id="expo-negotiate" data-name="negotiate">
   <div class="api-line">
     <span class="api-kind">fn</span>
@@ -1129,35 +1368,49 @@ only native ones). Text formats carry the classic part; protobuf carries both.</
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">openmetrics</code><code class="api-sig">(Array[@metric.MetricFamily]) -&gt; String</code></span>
   </div>
-  <div class="api-doc"><p>Write families in the OpenMetrics text format, version 1.0.0, ending with the <code># EOF</code> marker the format requires.</p></div>
+  <div class="api-doc"><p>Write families in the OpenMetrics text format, version 1.0.0, ending with <code># EOF</code>.</p></div>
+</article>
+<article class="api-entry" id="expo-openmetrics_into" data-name="openmetrics_into">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">openmetrics_into</code><code class="api-sig">(Array[@metric.MetricFamily], &amp;ByteSink) -&gt; Unit</code></span>
+  </div>
+  <div class="api-doc"><p>Stream families in OpenMetrics 1.0 text format into <code>sink</code>, ending with <code># EOF</code>.</p></div>
 </article>
 <article class="api-entry" id="expo-parse" data-name="parse">
   <div class="api-line">
     <span class="api-kind">fn</span>
-    <span class="api-call"><code class="api-name">parse</code><code class="api-sig">(String, format? : Format) -&gt; Array[@metric.MetricFamily] raise @metric.Refused</code></span>
+    <span class="api-call"><code class="api-name">parse</code><code class="api-sig">(String, format? : Format, strict? : Bool) -&gt; Array[@metric.MetricFamily] raise @metric.Refused</code></span>
   </div>
-  <div class="api-doc"><p>Parse an exposition back into families. The compatibility format is lossy for info and state sets, which it spells as gauges; OpenMetrics keeps them. The format argument selects which spelling conventions to expect, and the same parser accepts both because the syntax is a superset.</p></div>
+  <div class="api-doc"><p>Parse an exposition back into families. When <code>strict</code> is true and <code>format</code> is <code>OpenMetrics100</code>, requires a terminating <code># EOF</code> line and rejects duplicate/out-of-order family blocks.</p></div>
 </article>
 <article class="api-entry" id="expo-protobuf" data-name="protobuf">
   <div class="api-line">
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">protobuf</code><code class="api-sig">(Array[@metric.MetricFamily]) -&gt; Bytes</code></span>
   </div>
-  <div class="api-doc"><p>Write families in the Prometheus protobuf format: a length-delimited stream of <code>io.prometheus.client.MetricFamily</code> messages, the bytes a scraper reads when it answers <code>application/vnd.google.protobuf</code>. It shares the text formats' snapshot, so one scrape is every format. A family is named as the text format declares it, so a counter is <code>&amp;lt;name&amp;gt;_total</code> with its value in the counter field and an info is <code>&amp;lt;name&amp;gt;_info</code>; a histogram keeps its cumulative buckets, sum, and count, its <code>+Inf</code> bucket being the count; a summary keeps its count, sum, and quantiles; a state set is a gauge per state.</p></div>
+  <div class="api-doc"><p>Write families in the Prometheus delimited protobuf format (<code>io.prometheus.client.MetricFamily</code>).</p></div>
 </article>
 <article class="api-entry" id="expo-protobuf_content_type" data-name="protobuf_content_type">
   <div class="api-line">
     <span class="api-kind">let</span>
     <span class="api-call"><code class="api-name">protobuf_content_type</code><code class="api-sig">: String</code></span>
   </div>
-  <div class="api-doc"><p>The <code>Content-Type</code> an HTTP response should carry for the protobuf format: the metric family the stream holds and the framing of the messages.</p></div>
+  <div class="api-doc"><p>The <code>Content-Type</code> an HTTP response should carry for the delimited <code>io.prometheus.client.MetricFamily</code> protobuf stream.</p></div>
 </article>
 <article class="api-entry" id="expo-text" data-name="text">
   <div class="api-line">
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">text</code><code class="api-sig">(Array[@metric.MetricFamily]) -&gt; String</code></span>
   </div>
-  <div class="api-doc"><p>Write families in the Prometheus text exposition format, version 0.0.4. Counters gain a <code>_total</code> suffix, info becomes a gauge ending in <code>_info</code>, state sets become gauges, and <code>_created</code>, <code>_gcount</code>, and <code>_gsum</code> series are emitted as separate gauge families, as the compatibility format requires.</p></div>
+  <div class="api-doc"><p>Write families in the Prometheus text exposition format, version 0.0.4.</p></div>
+</article>
+<article class="api-entry" id="expo-text_into" data-name="text_into">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">text_into</code><code class="api-sig">(Array[@metric.MetricFamily], &amp;ByteSink) -&gt; Unit</code></span>
+  </div>
+  <div class="api-doc"><p>Stream families in Prometheus text exposition format 0.0.4 into <code>sink</code>.</p></div>
 </article>
 <article class="api-entry" id="expo-wants_protobuf" data-name="wants_protobuf">
   <div class="api-line">
@@ -1192,6 +1445,49 @@ only native ones). Text formats carry the classic part; protobuf carries both.</
     <span class="api-call"><code class="api-name">Format::content_type</code><code class="api-sig">(Self) -&gt; String</code></span>
   </div>
   <div class="api-doc"><p>The <code>Content-Type</code> an HTTP response should carry for this format.</p></div>
+</article>
+  </div>
+</article>
+<article class="api-entry" id="expo-LintProblem" data-name="LintProblem">
+  <div class="api-line">
+    <span class="api-kind">struct</span>
+    <span class="api-call"><code class="api-name">LintProblem</code></span>
+    <span class="api-meta">Eq · Debug</span>
+  </div>
+  <div class="api-doc"><p>A single <code>promtool</code>-style compliance finding for a <a href="#metric-MetricFamily"><code>MetricFamily</code></a>.</p></div>
+  <dl class="api-fields">
+    <div>
+      <dt>rule</dt>
+      <dd>String</dd>
+      <dd class="api-field-doc"><p>Stable rule identifier (e.g. <code>counter_missing_total</code>, <code>non_base_unit</code>).</p></dd>
+    </div>
+    <div>
+      <dt>metric</dt>
+      <dd>String</dd>
+      <dd class="api-field-doc"><p>Offending metric family name.</p></dd>
+    </div>
+    <div>
+      <dt>message</dt>
+      <dd>String</dd>
+      <dd class="api-field-doc"><p>Actionable diagnostic message.</p></dd>
+    </div>
+  </dl>
+</article>
+</div>
+<div class="api-group">
+  <h3 class="api-group-title">Traits</h3>
+<article class="api-entry" id="expo-ByteSink" data-name="ByteSink">
+  <div class="api-line">
+    <span class="api-kind">trait</span>
+    <span class="api-call"><code class="api-name">ByteSink</code></span>
+  </div>
+  <div class="api-doc"><p>Streaming output sink for chunked exposition encoding without allocating a single monolithic string.</p></div>
+  <div class="api-methods">
+<article class="api-entry api-method" id="expo-ByteSink-write_str" data-name="ByteSink::write_str">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">ByteSink::write_str</code><code class="api-sig">(Self, String) -&gt; Unit</code></span>
+  </div>
 </article>
   </div>
 </article>
@@ -1286,14 +1582,15 @@ only native ones). Text formats carry the classic part; protobuf carries both.</
     <span class="api-kind">fn</span>
     <span class="api-call"><code class="api-name">app</code><code class="api-sig">(@metric.Registry) -&gt; (@http.Request) -&gt; @http.Response</code></span>
   </div>
-  <div class="api-doc"><p>A <code>/metrics</code> handler for a registry. <code>GET</code> negotiates the format from the <code>Accept</code> header, <code>OPTIONS</code> advertises the allowed methods, anything else is refused with 405, and <code>/favicon.ico</code> is answered empty so a browser probing the endpoint stays quiet.</p></div>
+  <div class="api-doc"><p>A <code>/metrics</code> handler for a registry. <code>GET</code> negotiates the format from the <code>Accept</code> header and optionally compresses the body based on <code>Accept-Encoding</code> (<code>zstd</code> or <code>gzip</code>). <code>OPTIONS</code> advertises allowed methods, anything else is refused with 405, and <code>/favicon.ico</code> is answered empty.</p></div>
 </article>
 <article class="api-entry" id="asgi-middleware" data-name="middleware">
   <div class="api-line">
     <span class="api-kind">fn</span>
-    <span class="api-call"><code class="api-name">middleware</code><code class="api-sig">(@metric.Registry, now? : () -&gt; Double) -&gt; (((@http.Request) -&gt; @http.Response) -&gt; ((@http.Request) -&gt; @http.Response)) raise @metric.Refused</code></span>
+    <span class="api-call"><code class="api-name">middleware</code><code class="api-sig">(@metric.Registry, now? : () -&gt; Double, normalize_path? : (String) -&gt; String) -&gt; (((@http.Request) -&gt; @http.Response) -&gt; ((@http.Request) -&gt; @http.Response)) raise @metric.Refused</code></span>
   </div>
-  <div class="api-doc"><p>A middleware that counts handled requests (<code>http_requests</code>, labelled by method, route, and status) and observes their duration in seconds (<code>http_request_duration_seconds</code>, labelled by method and route). The clock is a parameter so a test can drive time; it defaults to wall-clock seconds.</p></div>
+  <div class="api-doc"><p>A middleware that counts handled requests (<code>http_requests</code>, labelled by method, route, and status) and observes their duration in seconds (<code>http_request_duration_seconds</code>, labelled by method and route).</p>
+<p>- <code>normalize_path</code>: optional route template normalizer to prevent dynamic   path segments (e.g. <code>/items/987</code>) from exploding label cardinality. - Automatically parses W3C <code>traceparent</code> headers into OpenMetrics exemplars   on the observed duration sample.</p></div>
 </article>
 </div>
 <!-- END asgi -->
@@ -1322,6 +1619,20 @@ only native ones). Text formats carry the classic part; protobuf carries both.</
   </div>
   <div class="api-doc"><p>Decode protobuf wire bytes into a Prometheus Remote-Write v1 <a href="#compat-WriteRequest"><code>WriteRequest</code></a>.</p></div>
 </article>
+<article class="api-entry" id="compat-decode_write_request2" data-name="decode_write_request2">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">decode_write_request2</code><code class="api-sig">(BytesView) -&gt; WriteRequest2 raise RemoteWriteError</code></span>
+  </div>
+  <div class="api-doc"><p>Decode protobuf wire bytes into a PRW 2.0 <a href="#compat-WriteRequest2"><code>WriteRequest2</code></a>, validating that every symbol index is in bounds.</p></div>
+</article>
+<article class="api-entry" id="compat-decode_write_request_snappy" data-name="decode_write_request_snappy">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">decode_write_request_snappy</code><code class="api-sig">(BytesView, limit? : Int32) -&gt; WriteRequest raise RemoteWriteError</code></span>
+  </div>
+  <div class="api-doc"><p>Decompress a Snappy-block-compressed Remote-Write v1 payload and decode it.</p></div>
+</article>
 <article class="api-entry" id="compat-default_latency_buckets" data-name="default_latency_buckets">
   <div class="api-line">
     <span class="api-kind">let</span>
@@ -1335,6 +1646,27 @@ only native ones). Text formats carry the classic part; protobuf carries both.</
     <span class="api-call"><code class="api-name">encode_write_request</code><code class="api-sig">(WriteRequest) -&gt; Bytes</code></span>
   </div>
   <div class="api-doc"><p>Encode a Prometheus Remote-Write v1 <a href="#compat-WriteRequest"><code>WriteRequest</code></a> into standard protobuf wire bytes.</p></div>
+</article>
+<article class="api-entry" id="compat-encode_write_request2" data-name="encode_write_request2">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">encode_write_request2</code><code class="api-sig">(WriteRequest2) -&gt; Bytes</code></span>
+  </div>
+  <div class="api-doc"><p>Encode a PRW 2.0 <a href="#compat-WriteRequest2"><code>WriteRequest2</code></a> into protobuf wire bytes.</p></div>
+</article>
+<article class="api-entry" id="compat-encode_write_request_snappy" data-name="encode_write_request_snappy">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">encode_write_request_snappy</code><code class="api-sig">(WriteRequest) -&gt; Bytes</code></span>
+  </div>
+  <div class="api-doc"><p>Encode and Snappy-block-compress a Remote-Write v1 <a href="#compat-WriteRequest"><code>WriteRequest</code></a>.</p></div>
+</article>
+<article class="api-entry" id="compat-write_request2_of_families" data-name="write_request2_of_families">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">write_request2_of_families</code><code class="api-sig">(Array[@metric.MetricFamily], Int64) -&gt; WriteRequest2</code></span>
+  </div>
+  <div class="api-doc"><p>Convert collected <a href="#metric-MetricFamily"><code>MetricFamily</code></a> snapshots into a deduplicated PRW 2.0 <a href="#compat-WriteRequest2"><code>WriteRequest2</code></a>.</p></div>
 </article>
 <article class="api-entry" id="compat-write_request_of_families" data-name="write_request_of_families">
   <div class="api-line">
@@ -1498,12 +1830,19 @@ only native ones). Text formats carry the classic part; protobuf carries both.</
   </div>
   <div class="api-doc"><p>A writer for <code>endpoint</code>.</p></div>
 </article>
+<article class="api-entry api-method" id="compat-RemoteWriter-protobuf2_request" data-name="RemoteWriter::protobuf2_request">
+  <div class="api-line">
+    <span class="api-kind">fn</span>
+    <span class="api-call"><code class="api-name">RemoteWriter::protobuf2_request</code><code class="api-sig">(Self, WriteRequest2, compression? : Rw2Compression) -&gt; RemoteProtoRequest</code></span>
+  </div>
+  <div class="api-doc"><p>Build a Prometheus Remote-Write v2 HTTP POST request with optional Snappy or Zstd compression.</p></div>
+</article>
 <article class="api-entry api-method" id="compat-RemoteWriter-protobuf_request" data-name="RemoteWriter::protobuf_request">
   <div class="api-line">
     <span class="api-kind">fn</span>
-    <span class="api-call"><code class="api-name">RemoteWriter::protobuf_request</code><code class="api-sig">(Self, WriteRequest) -&gt; RemoteProtoRequest</code></span>
+    <span class="api-call"><code class="api-name">RemoteWriter::protobuf_request</code><code class="api-sig">(Self, WriteRequest, snappy? : Bool) -&gt; RemoteProtoRequest</code></span>
   </div>
-  <div class="api-doc"><p>Build a Prometheus Remote-Write v1 protobuf POST request for <code>req</code>.</p></div>
+  <div class="api-doc"><p>Build a Prometheus Remote-Write v1 protobuf POST request for <code>req</code>. When <code>snappy</code> is true, compresses the body with Snappy block framing and adds <code>Content-Encoding: snappy</code>.</p></div>
 </article>
 <article class="api-entry api-method" id="compat-RemoteWriter-request" data-name="RemoteWriter::request">
   <div class="api-line">
@@ -1513,6 +1852,166 @@ only native ones). Text formats carry the classic part; protobuf carries both.</
   <div class="api-doc"><p>Build the POST a remote writer sends for <code>report</code>.</p></div>
 </article>
   </div>
+</article>
+<article class="api-entry" id="compat-Rw2Compression" data-name="Rw2Compression">
+  <div class="api-line">
+    <span class="api-kind">enum</span>
+    <span class="api-call"><code class="api-name">Rw2Compression</code></span>
+    <span class="api-meta">Eq · Debug</span>
+  </div>
+  <div class="api-doc"><p>Compression negotiation for Prometheus Remote-Write v2 (PRW 2.0).</p></div>
+  <div class="api-variants">
+    <div class="api-variant">
+      <code>None</code>
+      <p></p>
+    </div>
+    <div class="api-variant">
+      <code>Snappy</code>
+      <p></p>
+    </div>
+    <div class="api-variant">
+      <code>Zstd</code>
+      <p></p>
+    </div>
+  </div>
+</article>
+<article class="api-entry" id="compat-Rw2Exemplar" data-name="Rw2Exemplar">
+  <div class="api-line">
+    <span class="api-kind">struct</span>
+    <span class="api-call"><code class="api-name">Rw2Exemplar</code></span>
+    <span class="api-meta">Eq · Debug</span>
+  </div>
+  <div class="api-doc"><p>PRW 2.0 exemplar referencing label pairs via <code>symbols</code> indices <code>(name_ref, value_ref)</code>.</p></div>
+  <dl class="api-fields">
+    <div>
+      <dt>labels_refs</dt>
+      <dd>Array[Int32]</dd>
+    </div>
+    <div>
+      <dt>value</dt>
+      <dd>Double</dd>
+    </div>
+    <div>
+      <dt>timestamp_ms</dt>
+      <dd>Int64</dd>
+    </div>
+  </dl>
+</article>
+<article class="api-entry" id="compat-Rw2Metadata" data-name="Rw2Metadata">
+  <div class="api-line">
+    <span class="api-kind">struct</span>
+    <span class="api-call"><code class="api-name">Rw2Metadata</code></span>
+    <span class="api-meta">Eq · Debug</span>
+  </div>
+  <div class="api-doc"><p>Inline series metadata in PRW 2.0 referencing <code>symbols</code> indices.</p></div>
+  <dl class="api-fields">
+    <div>
+      <dt>metric_type</dt>
+      <dd>Int32</dd>
+    </div>
+    <div>
+      <dt>help_ref</dt>
+      <dd>Int32</dd>
+    </div>
+    <div>
+      <dt>unit_ref</dt>
+      <dd>Int32</dd>
+    </div>
+  </dl>
+</article>
+<article class="api-entry" id="compat-Rw2NativeHist" data-name="Rw2NativeHist">
+  <div class="api-line">
+    <span class="api-kind">struct</span>
+    <span class="api-call"><code class="api-name">Rw2NativeHist</code></span>
+    <span class="api-meta">Eq · Debug</span>
+  </div>
+  <div class="api-doc"><p>Compact native sparse histogram representation inside a PRW 2.0 time series.</p></div>
+  <dl class="api-fields">
+    <div>
+      <dt>count</dt>
+      <dd>Int64</dd>
+    </div>
+    <div>
+      <dt>sum</dt>
+      <dd>Double</dd>
+    </div>
+    <div>
+      <dt>schema</dt>
+      <dd>Int32</dd>
+    </div>
+    <div>
+      <dt>zero_threshold</dt>
+      <dd>Double</dd>
+    </div>
+    <div>
+      <dt>zero_count</dt>
+      <dd>Int64</dd>
+    </div>
+    <div>
+      <dt>positive</dt>
+      <dd>Array[(Int32, Int64)]</dd>
+    </div>
+    <div>
+      <dt>negative</dt>
+      <dd>Array[(Int32, Int64)]</dd>
+    </div>
+    <div>
+      <dt>timestamp_ms</dt>
+      <dd>Int64</dd>
+    </div>
+  </dl>
+</article>
+<article class="api-entry" id="compat-Rw2Sample" data-name="Rw2Sample">
+  <div class="api-line">
+    <span class="api-kind">struct</span>
+    <span class="api-call"><code class="api-name">Rw2Sample</code></span>
+    <span class="api-meta">Eq · Debug</span>
+  </div>
+  <div class="api-doc"><p>PRW 2.0 sample referencing symbol-table indices via its owning series.</p></div>
+  <dl class="api-fields">
+    <div>
+      <dt>value</dt>
+      <dd>Double</dd>
+    </div>
+    <div>
+      <dt>timestamp_ms</dt>
+      <dd>Int64</dd>
+    </div>
+  </dl>
+</article>
+<article class="api-entry" id="compat-Rw2TimeSeries" data-name="Rw2TimeSeries">
+  <div class="api-line">
+    <span class="api-kind">struct</span>
+    <span class="api-call"><code class="api-name">Rw2TimeSeries</code></span>
+    <span class="api-meta">Eq · Debug</span>
+  </div>
+  <div class="api-doc"><p>One time series in <code>io.prometheus.write.v2.Request</code>.</p></div>
+  <dl class="api-fields">
+    <div>
+      <dt>labels_refs</dt>
+      <dd>Array[Int32]</dd>
+    </div>
+    <div>
+      <dt>samples</dt>
+      <dd>Array[Rw2Sample]</dd>
+    </div>
+    <div>
+      <dt>exemplars</dt>
+      <dd>Array[Rw2Exemplar]</dd>
+    </div>
+    <div>
+      <dt>histograms</dt>
+      <dd>Array[Rw2NativeHist]</dd>
+    </div>
+    <div>
+      <dt>metadata</dt>
+      <dd>Rw2Metadata?</dd>
+    </div>
+    <div>
+      <dt>created_timestamp_ms</dt>
+      <dd>Int64</dd>
+    </div>
+  </dl>
 </article>
 <article class="api-entry" id="compat-RwLabel" data-name="RwLabel">
   <div class="api-line">
@@ -1665,6 +2164,24 @@ only native ones). Text formats carry the classic part; protobuf carries both.</
     <div>
       <dt>timeseries</dt>
       <dd>Array[RwTimeSeries]</dd>
+    </div>
+  </dl>
+</article>
+<article class="api-entry" id="compat-WriteRequest2" data-name="WriteRequest2">
+  <div class="api-line">
+    <span class="api-kind">struct</span>
+    <span class="api-call"><code class="api-name">WriteRequest2</code></span>
+    <span class="api-meta">Eq · Debug</span>
+  </div>
+  <div class="api-doc"><p>Prometheus Remote-Write v2 (<code>io.prometheus.write.v2.Request</code>) message with a globally deduplicated <code>symbols</code> string table.</p></div>
+  <dl class="api-fields">
+    <div>
+      <dt>symbols</dt>
+      <dd>Array[String]</dd>
+    </div>
+    <div>
+      <dt>timeseries</dt>
+      <dd>Array[Rw2TimeSeries]</dd>
     </div>
   </dl>
 </article>

@@ -14,6 +14,10 @@ pub fn app(@metric.Registry) -> (@http.Request) -> @http.Response
 
 pub let buckets : Array[Double]
 
+pub let default_cardinality : @metric.CardinalityPolicy
+
+pub let default_config : @metric.P8sConfig
+
 pub fn delete(String, String, grouping_key? : Array[(String, String)]) -> @push.PushRequest
 
 pub let exemplar_label_limit : Int32
@@ -32,15 +36,21 @@ pub fn is_valid_unit(String) -> Bool
 
 pub fn linear(Double, Double, Int32) -> Array[Double] raise @metric.Refused
 
+pub fn lint(ArrayView[@metric.MetricFamily]) -> Array[@expo.LintProblem]
+
 pub fn merge(Array[@multiproc.Part]) -> Array[@metric.MetricFamily] raise @metric.Refused
 
-pub fn middleware(@metric.Registry, now? : () -> Double) -> (((@http.Request) -> @http.Response) -> ((@http.Request) -> @http.Response)) raise @metric.Refused
+pub fn middleware(@metric.Registry, now? : () -> Double, normalize_path? : (String) -> String) -> (((@http.Request) -> @http.Response) -> ((@http.Request) -> @http.Response)) raise @metric.Refused
 
 pub let native : @metric.Native
 
 pub fn negotiate(String) -> @expo.Format
 
 pub fn openmetrics(Array[@metric.MetricFamily]) -> String
+
+pub fn openmetrics_into(Array[@metric.MetricFamily], &@expo.ByteSink) -> Unit
+
+pub fn parse_traceparent(String) -> (String, String)?
 
 pub fn protobuf(Array[@metric.MetricFamily]) -> Bytes
 
@@ -50,7 +60,11 @@ pub fn push(String, String, Array[@metric.MetricFamily], grouping_key? : Array[(
 
 pub fn push_add(String, String, Array[@metric.MetricFamily], grouping_key? : Array[(String, String)], format? : @expo.Format) -> @push.PushRequest
 
+pub fn replace_exemplar(@metric.Exemplar?, @metric.Exemplar, Double, ttl? : Double) -> @metric.Exemplar
+
 pub fn text(Array[@metric.MetricFamily]) -> String
+
+pub fn text_into(Array[@metric.MetricFamily], &@expo.ByteSink) -> Unit
 
 pub fn wants_protobuf(String) -> Bool
 
@@ -59,6 +73,10 @@ pub fn wants_protobuf(String) -> Bool
 // Types and methods
 
 // Type aliases
+pub using @metric {type CardinalityAction}
+
+pub using @metric {type CardinalityPolicy}
+
 pub using @metric {type Counter}
 
 pub using @multiproc {type Entry}
@@ -79,6 +97,8 @@ pub using @metric {type Info}
 
 pub using @metric {type Kind}
 
+pub using @expo {type LintProblem}
+
 pub using @metric {type LocalCounter}
 
 pub using @metric {type MetricFamily}
@@ -86,6 +106,8 @@ pub using @metric {type MetricFamily}
 pub using @multiproc {type Mode}
 
 pub using @metric {type Native}
+
+pub using @metric {type P8sConfig}
 
 pub using @multiproc {type Part}
 
@@ -105,9 +127,15 @@ pub using @metric {type StateSet}
 
 pub using @metric {type Summary}
 
+pub using @metric {type TDigest}
+
+pub using @metric {type TraceHook}
+
 pub using @metric {type TypedFamily}
 
 pub using @metric {type Value}
+
+pub using @expo {trait ByteSink}
 
 pub using @metric {trait LabelSet}
 
