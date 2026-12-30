@@ -144,3 +144,44 @@ pub fn symbol_index_safe(
 } {
   idx >= 0 && idx < sym_len
 }
+
+///|
+/// 11. OpenMetrics exemplar label budget check stays within `[0, 128]`.
+pub fn exemplar_budget_ok(
+  total_chars : Int32,
+) -> Bool where {
+  proof_ensure: r => r == (total_chars >= 0 && total_chars <= 128),
+} {
+  total_chars >= 0 && total_chars <= 128
+}
+
+///|
+/// 12. Native histogram schema clamp keeps resolution inside `[-4, 8]`.
+pub fn native_schema_clamp(
+  schema : Int32,
+) -> Int32 where {
+  proof_ensure: r => r >= -4 && r <= 8,
+} {
+  if schema < -4 {
+    -4
+  } else if schema > 8 {
+    8
+  } else {
+    schema
+  }
+}
+
+///|
+/// 13. Native histogram coarsening lowers schema by one step within `[-4, 8]`.
+pub fn native_schema_coarsen(
+  schema : Int32,
+) -> Int32 where {
+  proof_require: schema >= -4 && schema <= 8,
+  proof_ensure: r => r >= -4 && r <= schema,
+} {
+  if schema > -4 {
+    schema - 1
+  } else {
+    schema
+  }
+}
